@@ -1,0 +1,107 @@
+---
+title: 'What you evaluated, and for what decision'
+summary: 'One sentence on the setup, one on the finding that changed a decision. Lead with the surprising result, not the method.'
+date: '2026-01-01'
+status: 'Shipped'
+draft: true
+models: ['Model A', 'Model B']
+tags: ['Evaluation', 'Methodology']
+takeaway: 'The finding, in one quotable sentence.'
+metrics: [
+  { label: 'Test cases', value: '000' },
+  { label: 'Key spread', value: '00 pts', note: 'Where the separation appeared' }
+]
+related: []
+---
+
+{/*
+  EVALUATION TEMPLATE
+
+  This section is the differentiator. What makes an entry here credible:
+  - The DECISION comes first. An evaluation without a decision is a benchmark.
+  - Limitations are written BEFORE results. Non-negotiable.
+  - Calibration is measured separately from accuracy wherever confidence is used.
+  - A human baseline where one is possible.
+  - Model versions generalised to tiers so the piece does not rot in three months.
+*/}
+
+<Callout type="note" title="How to read this">
+Whether model names are generalised, what date this was run, and what has changed since. Say what transfers (method) and what does not (exact numbers).
+</Callout>
+
+## The question
+
+The decision this evaluation exists to inform. Be specific — "which model" is not a decision, "can we route on confidence and at which tier" is.
+
+## Methodology
+
+### Dataset
+
+| Condition / stratum | Description | n |
+|---|---|---|
+| | | |
+
+How ground truth was established. Who labelled it. What you did with items where labelling was itself uncertain.
+
+### What was held constant
+
+Prompt, temperature, run count. Say what this advantages and disadvantages.
+
+<Callout type="warning" title="Known limitations, stated up front">
+Sample size. Run count and whether you have a variance estimate. Annotator count. What the constant prompt advantages. What you would need to state this confidently.
+</Callout>
+
+## Results
+
+<BarChart
+  caption="Say which columns get quoted in vendor comparisons and which ones determine your product."
+  xKey="condition"
+  unit="%"
+  domain={[0, 100]}
+  data={[{ condition: 'Clean', 'Model A': 98, 'Model B': 97 }]}
+  series={[{ key: 'Model A', label: 'Model A' }, { key: 'Model B', label: 'Model B' }]}
+/>
+
+### Calibration
+
+<LineChart
+  caption="Stated confidence vs observed accuracy. Perfect calibration is the diagonal. Below the line is dangerous; above is merely wasteful."
+  xKey="stated"
+  unit="%"
+  domain={[0, 100]}
+  data={[{ stated: '90–95', Perfect: 92.5, 'Model A': 91 }]}
+  series={[{ key: 'Perfect', label: 'Perfect calibration' }, { key: 'Model A', label: 'Model A' }]}
+/>
+
+### Cost
+
+<Metrics items={[{ label: 'Model A', value: '$0.00', note: 'Per 1k units at tested prompt length' }]} />
+
+## What I concluded
+
+<Decision
+  id="E-01"
+  question="The decision."
+  chose="What you chose."
+  rejected={['Option', 'Option']}
+  because="Reasoning tied to the measurements above."
+  cost="What the choice costs operationally."
+  revisitWhen="Condition."
+/>
+
+## What I would do differently
+
+Be specific and self-critical. This section is why people trust the rest.
+
+## Reusing this
+
+<Framework
+  name="What made this worth running"
+  steps={[{ title: 'Step', body: 'Why it mattered.' }]}
+/>
+
+<WhenNotToUseAI items={['Condition']} />
+
+## Appendix
+
+Raw figures, prompt, normalisation rules, and the date-sensitivity caveat.

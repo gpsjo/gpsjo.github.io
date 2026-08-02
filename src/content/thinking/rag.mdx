@@ -1,0 +1,90 @@
+---
+title: 'RAG'
+summary: 'When retrieval fixes hallucination and when it hides it. Retrieval quality is a product surface, not an implementation detail, and the failure mode is a confident answer built on the wrong three documents.'
+date: '2026-06-20'
+status: 'Shipped'
+order: 5
+tags: ['RAG', 'Retrieval', 'Grounding', 'Framework']
+takeaway: 'RAG does not prevent hallucination. It changes what the model hallucinates about — from facts to relevance — and relevance failures are much harder to detect.'
+related: ['ai-product-thinking/context-engineering', 'case-studies/ai-product-research-agent']
+---
+
+## Explanation
+
+Retrieval-augmented generation is usually explained as the fix for hallucination: give the model the documents, and it will answer from them rather than inventing.
+
+That is half true, and the half that is false causes most of the production problems.
+
+RAG constrains *what the model says* to what is in the retrieved context. It does nothing about *whether the right things were retrieved*. If the retrieval step returns three documents that are topically similar and substantively wrong, the model will produce a fluent, confidently-cited, incorrect answer — and it will look more trustworthy than an ungrounded one, because it has citations.
+
+<Pull>
+Citations increase user trust and do not increase accuracy. That gap is the entire risk surface of a RAG product.
+</Pull>
+
+## Framework
+
+<Framework
+  name="Where RAG systems actually fail"
+  steps={[
+    {
+      title: 'Chunking destroyed the meaning',
+      body: 'A table split across chunks, a clause separated from its exception, a policy separated from its effective date. The retrieval looks fine and the retrieved text is misleading. Chunk on document structure, never on a fixed token count, and test retrieval against the questions that span structural boundaries.'
+    },
+    {
+      title: 'Semantic similarity is not relevance',
+      body: 'Embeddings retrieve topically similar text. "Refunds are not available for advance tickets" and "Refunds are available for advance tickets" are nearly identical in embedding space and opposite in meaning. Negation, dates and exceptions are systematically under-served by pure vector search — hybrid retrieval with keyword matching exists mostly to catch this.'
+    },
+    {
+      title: 'The corpus contains contradictions',
+      body: 'Real document sets have superseded versions, regional variants and drafts. Retrieval returns the most similar, not the most current. Version and date metadata must be a first-class filter, not something you hope the model notices.'
+    },
+    {
+      title: 'The answer requires synthesis across many documents',
+      body: 'RAG is strong at "what does the policy say" and weak at "how has this policy changed over five years". Top-k retrieval fundamentally cannot answer questions requiring the whole corpus, and it will produce a confident partial answer instead of declining.'
+    },
+    {
+      title: 'Nothing relevant exists and the model answers anyway',
+      body: 'The most dangerous case. Retrieval returns the least-bad matches; the model, given documents, uses them. An explicit relevance threshold below which the system says "I do not have information on this" is the single highest-value guardrail in any RAG product, and it is usually absent.'
+    }
+  ]}
+/>
+
+## What to measure
+
+Retrieval and generation must be measured separately. A system that scores 70% end-to-end could be 95% retrieval with 74% generation, or 74% retrieval with 95% generation. Those need entirely different fixes and the combined number tells you nothing.
+
+| Stage | Metric | What a failure means |
+|---|---|---|
+| Retrieval | Recall@k — is the correct document in the top k? | Ceiling problem. No prompt improvement can fix it. |
+| Retrieval | Precision@k — how much retrieved context is noise? | Cost and distraction; degrades generation quality |
+| Generation | Groundedness — is every claim traceable to retrieved text? | Model is inventing despite having context |
+| Generation | Completeness — did it use all the relevant retrieved text? | Model is ignoring context you paid to retrieve |
+| System | Abstention rate on unanswerable questions | The guardrail metric. Should be non-zero. |
+
+If Recall@k is 74%, the ceiling on your product is 74% and no amount of prompt engineering moves it. Teams spend months on prompts when the retrieval was the constraint, because prompts are more fun to work on.
+
+## Examples
+
+**Where it worked.** A research agent over customer reviews and forum threads. No authoritative source, high volume, and — critically — every claim carried a verbatim quote and a link. The citation was the product; users verified in seconds and the 18% of claims they rejected demonstrated the verification step was doing real work.
+
+**Where it failed.** A policy assistant over a document set containing three years of superseded versions. Retrieval was excellent by every standard metric and returned the 2023 policy for a 2026 question, because the 2023 wording was a closer semantic match to how the question was phrased. Fixed by making effective-date filtering mandatory before ranking, not by improving the model.
+
+## Trade-offs
+
+<TradeOffs
+  items={[
+    { gain: 'Grounding in a controlled corpus makes answers auditable', give: 'You now own corpus quality forever — stale documents become product defects' },
+    { gain: 'Citations let users verify quickly', give: 'Citations increase trust faster than they increase accuracy, which is a risk not a benefit' },
+    { gain: 'Hybrid retrieval catches negation and exact terms', give: 'Two systems to tune, and the weighting between them becomes another threshold to own' },
+    { gain: 'An abstention threshold prevents the worst failure', give: 'Users experience "I do not know" as product failure and will report it as a bug' }
+  ]}
+/>
+
+<WhenNotToUseAI
+  items={[
+    'When the corpus is small enough to fit in context. Retrieval adds a failure mode to solve a problem you do not have.',
+    'When the data is structured. If it is in a database, query it — semantic search over rows is a slower, less accurate SQL.',
+    'When the question requires reasoning over the entire corpus. Top-k cannot do it and will produce a confident partial answer rather than declining.',
+    'When corpus freshness cannot be guaranteed. A grounded answer from a stale document is more dangerous than an ungrounded one, because it carries a citation.'
+  ]}
+/>

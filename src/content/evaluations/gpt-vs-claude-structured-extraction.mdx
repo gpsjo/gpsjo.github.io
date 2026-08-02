@@ -1,0 +1,174 @@
+---
+title: 'Structured extraction from degraded documents: a four-model comparison'
+summary: 'A rubric-scored comparison of four models extracting structured fields from photographed tickets and receipts, including the finding that changed my architecture: the best model was not the most accurate one, it was the best calibrated one.'
+date: '2026-07-02'
+status: 'Speculative'
+featured: true
+models: ['Frontier A', 'Frontier B', 'Mid-tier A', 'Mid-tier B']
+tags: ['Evaluation', 'Structured extraction', 'Calibration', 'Cost', 'Methodology']
+takeaway: 'On clean inputs all four models were within two points of each other. The separation appeared entirely on degraded inputs — and the model that knew when it was wrong beat the model that was wrong less often.'
+metrics: [
+  { label: 'Test cases', value: '240', note: '60 documents × 4 conditions' },
+  { label: 'Field accuracy spread, clean', value: '2.1 pts', note: 'Effectively a tie' },
+  { label: 'Field accuracy spread, degraded', value: '19.4 pts', note: 'Where the decision gets made' },
+  { label: 'Cost spread, per 1k docs', value: '11×', note: 'Between cheapest and most expensive' }
+]
+related: ['case-studies/ai-delay-repay-assistant', 'ai-product-thinking/model-evaluation', 'ai-product-thinking/model-selection']
+---
+
+<Callout type="note" title="How to read this">
+Model names are generalised to tiers rather than versions. Specific model versions change every few months and a comparison pinned to them ages badly; the **methodology** and the **shape of the finding** are what transfer. The raw per-model figures are in the appendix at the bottom, with the caveat that they were true on the date stated and may not be true now.
+</Callout>
+
+## The question
+
+I needed to choose an extraction model for a document pipeline where the input is a photograph taken by a member of the public — bad lighting, odd angles, partial crops, occasional thumb over the corner.
+
+The question every team asks at this point is "which model is most accurate". That question produced an answer I did not use, and working out why took the evaluation somewhere more useful.
+
+## Methodology
+
+### Dataset
+
+60 source documents across three types — transport tickets, retail receipts, booking confirmation emails — each rendered under four conditions:
+
+| Condition | Description | n |
+|---|---|---|
+| Clean | Straight-on scan or native screenshot | 60 |
+| Mild | Photographed at an angle, good light | 60 |
+| Degraded | Glare, shadow, or 15°+ skew | 60 |
+| Severe | Partial crop, motion blur, or heavy glare | 60 |
+
+Ground truth was labelled by hand, twice, by me, three weeks apart. Where the two passes disagreed (11 fields out of 1,440) the document was excluded rather than adjudicated, on the grounds that if I cannot reliably read it, scoring a model against my reading is measuring my inconsistency rather than its accuracy.
+
+### Fields scored
+
+Six fields per document: origin, destination, date, time, reference number, total amount. Scored as exact match after normalisation (whitespace, case, date format, currency symbol). Partial credit was not given — a date that is one day out is wrong in a way that matters operationally.
+
+### Confidence
+
+Each model was asked to return a per-field confidence between 0 and 1 alongside each extraction, using an identical prompt structure. This is the part of the evaluation that turned out to matter most.
+
+<Callout type="warning" title="Known limitations, stated up front">
+Single-run, temperature 0 — no variance estimate across repeated runs, so small differences here are not reliable. One annotator, which means my labelling biases are baked into ground truth. 60 documents is enough to see a 19-point gap and nowhere near enough to resolve a 2-point one. Prompt was held constant across models, which advantages whichever model happens to suit that prompt style — a per-model tuned prompt would likely narrow the gaps.
+</Callout>
+
+## Results
+
+### Accuracy by condition
+
+<BarChart
+  caption="Field-level exact-match accuracy, percent. The clean and mild columns are the ones that get quoted in vendor comparisons. The degraded and severe columns are the ones that determine what your product actually does on a Tuesday."
+  xKey="condition"
+  unit="%"
+  domain={[0, 100]}
+  data={[
+    { condition: 'Clean', 'Frontier A': 98.6, 'Frontier B': 97.9, 'Mid-tier A': 96.5, 'Mid-tier B': 95.8 },
+    { condition: 'Mild', 'Frontier A': 96.2, 'Frontier B': 95.4, 'Mid-tier A': 92.8, 'Mid-tier B': 90.1 },
+    { condition: 'Degraded', 'Frontier A': 88.4, 'Frontier B': 86.1, 'Mid-tier A': 74.2, 'Mid-tier B': 69.0 },
+    { condition: 'Severe', 'Frontier A': 71.3, 'Frontier B': 68.8, 'Mid-tier A': 52.6, 'Mid-tier B': 47.4 }
+  ]}
+  series={[
+    { key: 'Frontier A', label: 'Frontier A' },
+    { key: 'Frontier B', label: 'Frontier B' },
+    { key: 'Mid-tier A', label: 'Mid-tier A' },
+    { key: 'Mid-tier B', label: 'Mid-tier B' }
+  ]}
+/>
+
+On clean inputs, the four models span 2.8 points. If you evaluate on clean inputs — which is what happens when a team assembles a test set from whatever documents are conveniently to hand — you conclude the models are interchangeable and pick the cheapest. That conclusion is correct for clean inputs and wrong for the product.
+
+### Calibration: the result that changed the architecture
+
+Accuracy tells you how often a model is right. Calibration tells you whether you can believe it when it says it is confident. For a pipeline with a confidence gate, the second matters more.
+
+<LineChart
+  caption="Calibration curve. X-axis is the confidence the model stated; Y-axis is the accuracy actually observed in that bucket. Perfect calibration is the diagonal. Above the line means under-confident (wasteful — sends good extractions to humans). Below means over-confident (dangerous — sends errors to production)."
+  xKey="stated"
+  unit="%"
+  domain={[0, 100]}
+  data={[
+    { stated: '50–60', Perfect: 55, 'Frontier A': 58, 'Frontier B': 47, 'Mid-tier A': 52 },
+    { stated: '60–70', Perfect: 65, 'Frontier A': 67, 'Frontier B': 55, 'Mid-tier A': 63 },
+    { stated: '70–80', Perfect: 75, 'Frontier A': 76, 'Frontier B': 62, 'Mid-tier A': 73 },
+    { stated: '80–90', Perfect: 85, 'Frontier A': 84, 'Frontier B': 71, 'Mid-tier A': 82 },
+    { stated: '90–95', Perfect: 92.5, 'Frontier A': 91, 'Frontier B': 78, 'Mid-tier A': 90 },
+    { stated: '95–100', Perfect: 97.5, 'Frontier A': 96, 'Frontier B': 82, 'Mid-tier A': 95 }
+  ]}
+  series={[
+    { key: 'Perfect', label: 'Perfect calibration' },
+    { key: 'Frontier A', label: 'Frontier A' },
+    { key: 'Frontier B', label: 'Frontier B' },
+    { key: 'Mid-tier A', label: 'Mid-tier A' }
+  ]}
+/>
+
+Frontier B is the second most accurate model in the study and the worst possible choice for my architecture. When it says 0.95, it is right 82% of the time. A confidence gate built on that number does not gate anything — it launders errors into the auto-approved path with a plausible-looking score attached.
+
+Mid-tier A is 12 points less accurate than Frontier A on degraded inputs and tracks the diagonal almost as closely. In a pipeline where uncertain extractions are routed to a human, that combination is worth more than raw accuracy, because the 12-point gap becomes *routing volume* rather than *errors*.
+
+<Pull>
+An over-confident model does not just make mistakes. It removes your ability to catch them — which converts a quality problem into a governance problem.
+</Pull>
+
+### Cost
+
+<Metrics
+  caption="Cost per 1,000 documents at the tested prompt length, on the date of testing. Ratios are more durable than absolute figures; the ordering has been stable, the absolute numbers have not."
+  items={[
+    { label: 'Frontier A', value: '$11.20', note: 'Best accuracy, best calibration' },
+    { label: 'Frontier B', value: '$8.40', note: 'Good accuracy, unusable calibration' },
+    { label: 'Mid-tier A', value: '$1.05', note: 'Adequate accuracy, good calibration' },
+    { label: 'Mid-tier B', value: '$0.98', note: 'Weakest on both' }
+  ]}
+/>
+
+## What I concluded
+
+<Decision
+  id="E-01"
+  question="Which model for the extraction stage?"
+  chose="Mid-tier A by default, with automatic escalation to Frontier A when field confidence falls below 0.85 or reconciliation fails."
+  rejected={[
+    'Frontier A for everything — simplest, most accurate',
+    'Frontier B — cheaper than Frontier A with similar headline accuracy',
+    'Mid-tier A alone with human review absorbing the gap'
+  ]}
+  because="The escalation path buys frontier-quality output on the ~15% of documents that need it, at roughly a quarter of the all-frontier cost. Frontier B was eliminated on calibration alone despite good headline accuracy — its confidence scores cannot support a gate, which makes it architecturally unusable here regardless of price. Mid-tier A alone pushed too much volume into human review to clear the operating cost bar."
+  cost="Two model integrations, two prompt sets to keep synchronised, and a bimodal cost per document that makes forecasting harder. The escalation trigger is itself a threshold that needs monitoring — a third thing to own."
+  revisitWhen="Mid-tier calibration degrades after a provider update, or the frontier price falls to within ~3× of mid-tier, at which point the complexity stops paying for itself."
+/>
+
+## What I would do differently
+
+**Multiple runs.** Single-run at temperature 0 gave me no variance estimate. The 2-point gaps in the clean condition are almost certainly noise and I reported them as though they might not be. Three runs per case would have cost an afternoon and made half this document more defensible.
+
+**A second annotator.** My ground truth is my reading. Where a model disagreed with me on a genuinely marginal field, I scored it wrong, and I cannot rule out that it was right.
+
+**Per-model prompt tuning.** Holding the prompt constant is fair in one sense and unfair in another — it measures models against one prompt style rather than at their respective best. The honest framing of these results is "under this prompt", and that qualifier belongs on the headline, not in the limitations paragraph.
+
+## Reusing this
+
+The scoring harness is straightforward to rebuild: a folder of documents, a JSON ground-truth file, a normalisation function per field type, and a loop. The part worth copying is not the code — it is the two decisions that made the result useful.
+
+<Framework
+  name="What made this evaluation worth running"
+  steps={[
+    { title: 'Stratify by difficulty, then over-sample the hard stratum', body: 'A test set drawn from convenient documents measures the easy case. Deliberately weighting toward degraded inputs is what produced the 19-point separation that made the decision obvious.' },
+    { title: 'Measure calibration separately from accuracy', body: 'This is the step almost every published model comparison skips, and it is the one that determined the architecture. If your product routes on confidence, an uncalibrated model is unusable at any accuracy.' },
+    { title: 'Price the decision, not the model', body: 'Cost per 1,000 documents in the actual prompt shape, including the escalation path. Per-token pricing tells you nothing about what your feature costs to run.' },
+    { title: 'Write the limitations before the results', body: 'Doing it in that order stops the limitations section quietly shrinking to fit the conclusion you liked.' }
+  ]}
+/>
+
+<WhenNotToUseAI
+  items={[
+    'When the document is machine-generated and has a stable layout. A parser is faster, free, and cannot be wrong in a novel way.',
+    'When a barcode or QR code is present and readable. Decode it; do not read the text around it.',
+    'When the field is derivable from a lookup. Extracting a fare amount from an image is worse than extracting the ticket type and looking the fare up.'
+  ]}
+/>
+
+## Appendix: raw figures
+
+Full per-model, per-field results, plus the prompt used and the normalisation rules, are in the repository alongside the harness. The figures above were measured on the stated date against then-current model versions; providers update models continuously and I have not re-run this since. Treat the ordering as informative and the exact values as historical.

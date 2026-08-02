@@ -1,0 +1,84 @@
+---
+title: 'AI Meeting Intelligence'
+summary: 'Decision extraction from meetings, and why the winning design captured five things per meeting instead of summarising all forty. A study in deliberately narrowing an AI product’s output.'
+date: '2026-04-02'
+status: 'Concept'
+domain: 'Enterprise collaboration'
+role: 'Product definition, evaluation design'
+timeframe: '2026'
+stack: ['ASR', 'Speaker diarisation', 'Structured extraction', 'Decision graph']
+tags: ['Meetings', 'Knowledge management', 'Structured extraction', 'AI UX']
+takeaway: 'Meeting summaries are a solved commodity that nobody reads. The unsolved problem is retrieval six weeks later: what did we decide, who owned it, and what did we explicitly rule out?'
+metrics: [
+  { label: 'Extraction target: decisions', value: '≥90%', note: 'Recall against human-labelled transcripts' },
+  { label: 'Extraction target: rejected options', value: '≥75%', note: 'The hardest and most valuable category' },
+  { label: 'Output length', value: '<200 words', note: 'A constraint, not an outcome' },
+  { label: 'Read-through target', value: '>60%', note: 'Summaries typically land far below this' }
+]
+related: ['ai-product-thinking/context-engineering', 'experiments/claude-summarise-interviews']
+---
+
+<Callout type="note" title="Provenance">
+A **concept study** with a working extraction prototype behind it. Targets are stated design thresholds; they are not measured production results.
+</Callout>
+
+## The observation this starts from
+
+Every meeting tool on the market produces a good summary. Almost nobody reads them.
+
+The reason is structural: a summary is optimised for someone who missed the meeting, and the people who missed the meeting mostly did so because it did not concern them. The people who *were* there do not need a recap — they need to find, six weeks later, the reason a decision went the way it did.
+
+<Pull>
+Nobody has ever wanted to re-read a meeting. People desperately want to re-find a decision.
+</Pull>
+
+## The reframe
+
+Stop summarising. Extract five specific things, and refuse to produce anything else.
+
+<Framework
+  name="The only five outputs"
+  steps={[
+    { title: 'Decisions made', body: 'What was settled, stated as a claim. Not "we discussed the API approach" — "we will version the API by URL path".' },
+    { title: 'Options explicitly rejected', body: 'The highest-value and hardest category. Six weeks later the question is almost never "what did we choose" — it is "did we already consider X, and why not?"' },
+    { title: 'Commitments with an owner', body: 'A named person and a stated thing. Unowned actions are noise and are dropped rather than recorded with a team name.' },
+    { title: 'Open questions', body: 'Things raised and not resolved. These are the items that quietly become next quarter’s surprise.' },
+    { title: 'Disagreements that did not resolve', body: 'Recorded without adjudication. A team that can see where it disagreed argues better next time than one that pretends it agreed.' }
+  ]}
+/>
+
+Everything else the meeting contained is deliberately discarded. That discarding is the product.
+
+## The decision
+
+<Decision
+  id="D-01"
+  question="Full summary plus extracted items, or extracted items only?"
+  chose="Extracted items only. No narrative summary at all."
+  rejected={[
+    'Summary with extracted items highlighted within it',
+    'Summary with a separate actions section',
+    'Tiered output — short by default, full summary on request'
+  ]}
+  because="Every version that includes a summary makes the summary the thing people skim, and skimming is exactly the behaviour that makes these tools worthless. Removing it forces the extraction to be good enough to stand alone, and it makes the failure mode visible: if a decision is missed, there is a gap rather than a paragraph that vaguely covers it."
+  cost="It looks sparse. Early reactions to a sparse output are consistently negative — people equate volume with value — and this would need to be managed in rollout rather than designed away."
+  revisitWhen="Measured read-through on the extracted format falls below the read-through on summaries. If people will not read 200 words either, the problem is not the format."
+/>
+
+<Callout type="warning" title="The failure mode I would watch">
+Extraction recall on *rejected options* is the metric that decides whether this product is useful or merely tidy. It is also the hardest: rejections are usually stated implicitly, in the middle of a sentence, by someone who has already moved on. "Yeah, we tried that in Q2" is a rejected option, an explanation and a dismissal in eight words. A model that misses those produces a decision log that looks complete and quietly is not — which is worse than no log at all, because people will trust it.
+</Callout>
+
+<WhenNotToUseAI
+  items={[
+    'Meetings where the transcript itself is the sensitive artefact — performance conversations, legal discussions, anything with an HR dimension. The correct answer is not better redaction, it is not recording.',
+    'Standups. There is nothing to extract; the meeting is the artefact.',
+    'Attributing a disagreement to a named person without their knowledge. Recording that a disagreement occurred is useful. Recording who lost it changes how people speak in meetings, which degrades the meetings themselves.'
+  ]}
+/>
+
+## What I would measure
+
+Not accuracy. **Retrieval success at six weeks**: given a decision made in a meeting, can a participant find the reasoning behind it in under a minute?
+
+That is a harder metric to instrument and it is the only one that tests the actual thesis. Extraction accuracy is a necessary input to it and proves nothing on its own.

@@ -1,0 +1,60 @@
+---
+title: 'Can a model do X better than I can?'
+summary: 'One sentence on the setup and one on the verdict. Negative results are more valuable here than positive ones — say so plainly in the summary.'
+date: '2026-01-01'
+status: 'Shipped'
+draft: true
+verdict: 'Partially confirmed'
+hypothesis: 'State it as a falsifiable claim with a threshold. "Better" is not a hypothesis.'
+tags: ['Experiment']
+takeaway: 'The one-sentence finding.'
+related: []
+---
+
+{/*
+  EXPERIMENT TEMPLATE
+  Small, timeboxed, one question. Publish the failures — they are the credible ones.
+  verdict: Confirmed | Rejected | Partially confirmed | Inconclusive
+*/}
+
+## Hypothesis
+
+State it with a threshold. Say whether you expected it to be true.
+
+## Setup
+
+Conditions, sample, who reviewed, whether they were blind. Keep it short enough that someone could replicate it.
+
+## Prompt
+
+```text
+The actual prompt, verbatim.
+```
+
+Note which instructions mattered. This is usually the most-copied part of an experiment write-up.
+
+## Results
+
+<ScoreBars
+  caption="What was measured, by whom, on how many items."
+  max={5}
+  items={[{ label: 'Condition · dimension', value: 3.0, note: 'Note' }]}
+/>
+
+## What actually happened
+
+The narrative. Especially where the result differed from the hypothesis and why.
+
+<Pull>
+The one-line version of the finding.
+</Pull>
+
+## Lessons
+
+Three or four, each with a "so what". At least one should be something you would not have predicted.
+
+<Callout type="decision" title="What I changed">
+The concrete change to how you work. An experiment that changed nothing is a blog post.
+</Callout>
+
+<WhenNotToUseAI items={['Condition']} />

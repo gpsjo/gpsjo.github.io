@@ -1,0 +1,87 @@
+---
+title: 'AI Product Metrics'
+summary: 'What goes on the dashboard when the output is non-deterministic — and why the metric that is easiest to move is the one most likely to be lying to you.'
+date: '2026-06-30'
+status: 'Shipped'
+order: 4
+tags: ['Metrics', 'AI product strategy', 'Framework']
+takeaway: 'Every AI dashboard needs a metric capable of embarrassing its headline number. Without one, you are not measuring — you are building a case for the defence.'
+related: ['writing/the-metric-that-was-easy-to-move', 'ai-product-thinking/model-evaluation']
+---
+
+## Explanation
+
+Traditional product metrics assume the feature either worked or did not. AI features occupy a middle state constantly: the output was produced, it was plausible, and it was subtly wrong in a way no counter captures.
+
+This breaks the usual instrumentation in three specific ways.
+
+**Usage no longer implies value.** A user who regenerates four times is not four times as engaged. They are failing repeatedly. On a conventional dashboard this looks like your best cohort.
+
+**Satisfaction is measured before the consequence.** A user rates a generated document as they read it. Whether it was correct becomes apparent when someone acts on it, days later, with no path back to the rating.
+
+**Cost is a variable that moves with usage.** Marginal cost is real and scales with input length, which means a feature can be profitable in aggregate and loss-making for exactly the users you most want to keep.
+
+## Framework
+
+<Framework
+  name="Four layers, in dependency order"
+  steps={[
+    {
+      title: 'Outcome — what the user was trying to achieve',
+      body: 'The only layer that matters and the hardest to measure. Not "summary generated" — "the decision was findable six weeks later". If you cannot measure it directly, measure it on a sample, periodically, by hand. A hand-measured outcome beats an automated proxy.'
+    },
+    {
+      title: 'Counter — the metric that catches gaming',
+      body: 'For every headline, a paired metric that gets worse if the headline is gamed. Deflection rate pairs with re-contact within seven days. Time saved pairs with rework rate. If no metric on your dashboard can embarrass the headline, the dashboard is decorative.'
+    },
+    {
+      title: 'Quality — the mechanics',
+      body: 'Task success rate, failure mode distribution (which errors, not how many), calibration error by confidence bucket, groundedness for retrieval systems. Diagnostic, not headline. These tell you where to look when an outcome moves.'
+    },
+    {
+      title: 'Economics — what it costs to be this good',
+      body: 'Cost per successful task, not per request — a failed request that gets retried three times costs four times as much and produced one outcome. Plus p95 latency, human review rate, and escalation rate if you have a tiered model architecture.'
+    }
+  ]}
+/>
+
+## Metrics that mislead, and what to use instead
+
+| Commonly used | Why it misleads | Better |
+|---|---|---|
+| Requests per user | Retries look like engagement | Successful tasks per user |
+| Thumbs up rate | Measured before the consequence; heavily biased toward fluency | Sampled outcome review, plus edit-distance on accepted output |
+| Average accuracy | Hides the error mix, which is where the cost lives | Per-error-type rates, priced separately |
+| Session duration | For most AI features, longer is worse | Time to resolution |
+| Deflection rate | Counts abandonment as success | Deflection minus re-contact within 7 days |
+| Cost per request | Ignores retries and failures | Cost per successful task |
+| Adoption rate | Counts trying it once | Week-4 retained usage among users who tried it |
+
+## The one metric I would put on the wall
+
+**Task success rate, defined before launch, measured on a sample by a human, reported weekly.**
+
+It is unglamorous, it does not update in real time, and it is the only number in most AI products that is not a proxy. Everything else on the dashboard exists to explain movements in it.
+
+<Callout type="insight" title="Define it before you can see it">
+Write the success definition before the feature exists. A definition written after you have seen the outputs will be shaped by what the system happens to do well — this happens unconsciously and reliably, and it is why so many AI features report excellent numbers against criteria that were reverse-engineered from the results.
+</Callout>
+
+## Trade-offs
+
+<TradeOffs
+  items={[
+    { gain: 'Hand-sampled outcome measurement is honest', give: 'Slow, expensive, and cannot be a real-time dashboard' },
+    { gain: 'Counter-metrics catch proxy divergence early', give: 'You are deliberately building the number that will be used against your feature' },
+    { gain: 'Cost per successful task reflects reality', give: 'Harder to compute; requires reliable success labelling first' },
+    { gain: 'Per-error-type reporting supports governance conversations', give: 'More numbers to explain, and stakeholders will ask for the single figure anyway' }
+  ]}
+/>
+
+<WhenNotToUseAI
+  items={[
+    'Using a model to score its own output as the primary quality metric. Useful for triage at scale; it inherits the biases of the thing being measured and cannot support a launch decision.',
+    'Automated sentiment scoring on feedback that already has a structured rating. The user told you; do not infer over their statement.',
+    'Inferring intent from behaviour to construct a success metric. It manufactures the ground truth you were missing, which is worse than admitting you do not have it.'
+  ]}
+/>

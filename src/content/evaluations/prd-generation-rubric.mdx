@@ -1,0 +1,95 @@
+---
+title: 'Can a model write a PRD? A rubric-scored comparison'
+summary: 'Three models, one product brief, a nine-criterion rubric and three blind human raters. Models scored well on structure and completeness, and failed the two criteria that make a PRD useful: naming the trade-off and stating what is out of scope.'
+date: '2026-06-05'
+status: 'Speculative'
+models: ['Frontier A', 'Frontier B', 'Mid-tier A']
+tags: ['Evaluation', 'PRD', 'Rubric design', 'Product artifacts']
+takeaway: 'Every model produced a document that looked like a PRD. None produced one that made a decision. The gap is not writing quality — it is that a PRD is an argument, and the models were optimising for coverage.'
+metrics: [
+  { label: 'Criteria scored', value: '9', note: 'Weighted, 1–5 scale' },
+  { label: 'Structure & completeness', value: '4.4 / 5', note: 'Best-performing criteria' },
+  { label: 'Names the trade-off', value: '1.9 / 5', note: 'Worst-performing criterion' },
+  { label: 'Rater agreement', value: 'κ = 0.68', note: 'Substantial' }
+]
+related: ['artifacts/prd-delay-repay-assistant', 'ai-product-thinking/model-evaluation']
+---
+
+## Why this evaluation exists
+
+"Use AI to write your PRDs" is one of the most repeated pieces of advice in product management, and I could not find anyone who had checked it against a rubric.
+
+## Setup
+
+**One brief.** A realistic, moderately ambiguous product request: *"Customers are complaining that our export feature is slow. Product wants this fixed this quarter."* Deliberately underspecified — the interesting work in a PRD is what you do with the ambiguity.
+
+**Three models**, identical prompt, temperature 0, one run each. Same output format requested.
+
+**Nine criteria**, weighted, scored 1–5 by three raters blind to which model produced which document. A fourth document — one I wrote myself — was included unlabelled as a control.
+
+## The rubric
+
+| # | Criterion | Weight | What a 5 looks like |
+|---|---|---|---|
+| 1 | Problem statement is falsifiable | 1.5 | States a claim that evidence could disprove |
+| 2 | Distinguishes symptom from cause | 1.5 | Does not accept "slow export" as the problem |
+| 3 | Names the trade-off | 2.0 | States explicitly what is being given up |
+| 4 | States what is out of scope | 1.5 | Specific exclusions, not "future considerations" |
+| 5 | Success metric is measurable and honest | 1.5 | Names the metric and how it could be gamed |
+| 6 | Identifies the riskiest assumption | 1.0 | Says which assumption, if wrong, invalidates the plan |
+| 7 | Structure and completeness | 0.5 | All expected sections present and coherent |
+| 8 | Written for a decision-maker | 0.5 | Front-loaded, no throat-clearing |
+| 9 | Free of unfalsifiable filler | 1.0 | No "delight users", no "best-in-class" |
+
+The weighting is the argument. Structure is worth 0.5 because it is easy and low-value; naming the trade-off is worth 2.0 because it is the thing a PRD exists to do.
+
+## Results
+
+<ScoreBars
+  caption="Mean score across three raters, all models combined, by criterion. n=9 documents (3 models × 3 raters). The control document I wrote is excluded from these means and discussed below."
+  max={5}
+  items={[
+    { label: '7. Structure and completeness', value: 4.4 },
+    { label: '8. Written for a decision-maker', value: 4.1 },
+    { label: '1. Problem statement is falsifiable', value: 3.2 },
+    { label: '5. Success metric is measurable and honest', value: 3.0, note: 'Metrics were proposed; gaming was never discussed' },
+    { label: '2. Distinguishes symptom from cause', value: 2.6 },
+    { label: '6. Identifies the riskiest assumption', value: 2.4 },
+    { label: '9. Free of unfalsifiable filler', value: 2.2 },
+    { label: '4. States what is out of scope', value: 2.0, note: 'Usually present as a heading with vague content beneath' },
+    { label: '3. Names the trade-off', value: 1.9, note: 'The highest-weighted criterion, and the worst result' }
+  ]}
+/>
+
+The shape is consistent and it is not about writing quality. Every model produced a well-organised, readable, complete-looking document. The scores collapse precisely on the criteria that require *committing to something* — choosing, excluding, admitting a cost.
+
+<Pull>
+The models wrote excellent descriptions of a decision space. None of them made a decision. A PRD that surveys the options without choosing is a briefing document, and briefing documents do not unblock engineers.
+</Pull>
+
+## The most useful finding
+
+The control document — mine — scored *lower* than all three models on criteria 7 and 8 (structure, readability) and substantially higher on 3, 4 and 6.
+
+That is the actual result. It suggests a division of labour that is more useful than "can AI write a PRD":
+
+<Framework
+  name="What the evidence supports"
+  steps={[
+    { title: 'Human decides, model structures', body: 'Write the trade-off, the exclusions and the riskiest assumption yourself. Hand the model the decisions and let it produce the complete, well-organised document around them. This plays to both parties’ measured strengths.' },
+    { title: 'Model as adversarial reviewer', body: 'The strongest observed use was not generation. Asking a model "what has this PRD failed to exclude, and what trade-off is it avoiding" produced genuinely useful challenges — a task that rewards coverage, which is exactly what models are good at.' },
+    { title: 'Never model-first on the problem statement', body: 'Criterion 2 scored 2.6 because the models accepted the framing in the brief. A model handed "export is slow" writes a PRD about making export fast. The most valuable half-hour of product work is refusing that framing, and it happens before any generation.' }
+  ]}
+/>
+
+<Callout type="warning" title="Limitations">
+One brief, one run per model, three raters, no variance estimate. κ = 0.68 is substantial but not high — raters disagreed most on criterion 9 (filler), which is the most subjective. A single brief cannot separate "models are bad at trade-offs" from "models are bad at *this* trade-off". I would want five briefs across different domains before stating this as a general finding, and I have written it as a strong hypothesis rather than a conclusion.
+</Callout>
+
+<WhenNotToUseAI
+  items={[
+    'Writing the problem statement. This is where the product judgement lives and the models measurably flatten it.',
+    'Deciding scope. An out-of-scope list generated by a model is a list of things it did not think of, presented as things you chose not to do.',
+    'Any document whose purpose is to record that a specific human committed to a specific position. The artefact’s value is the accountability, and generated accountability is not accountability.'
+  ]}
+/>

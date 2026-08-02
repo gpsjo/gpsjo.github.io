@@ -1,0 +1,92 @@
+---
+title: 'AI Inventory Intelligence Platform'
+summary: 'Vision-based shelf auditing and expiry prediction for mid-market retail. A study in why the forecasting model was the easy part and the store colleague’s eleven-second attention window was the actual constraint.'
+date: '2026-05-08'
+status: 'Concept'
+domain: 'Retail operations'
+role: 'Product definition, architecture, evaluation design'
+timeframe: '2026'
+stack: ['Vision AI', 'Demand forecasting', 'Expiry prediction', 'Mobile capture']
+tags: ['Retail', 'Computer vision', 'Forecasting', 'AI UX', 'Workflow automation']
+takeaway: 'A forecast nobody acts on is a cost centre. The product decision was not model accuracy — it was reducing the output to a single action a colleague could complete before their attention moved on.'
+metrics: [
+  { label: 'Waste reduction (modelled)', value: '11–16%', note: 'On short-life categories only' },
+  { label: 'Audit time per aisle', value: '12 min → 90 s', note: 'Modelled from capture-based workflow' },
+  { label: 'Action completion target', value: '>70%', note: 'The metric that governs everything else' },
+  { label: 'Forecast horizon', value: '72 hrs', note: 'Beyond this, action confidence collapses' }
+]
+related: ['ai-product-thinking/ai-adoption', 'ai-product-thinking/ai-ux']
+---
+
+<Callout type="note" title="Provenance">
+A **concept study**. The workflow constraints come from retail operations research and published industry data on shrink and waste; the figures are modelled and labelled as such. Nothing here is a measured deployment.
+</Callout>
+
+## Context
+
+Mid-market grocery loses money in two directions at once. Shelves go empty because nobody noticed, and short-life stock goes to waste because nobody marked it down in time. Both are visibility problems, and both have been attacked repeatedly with technology that produced accurate information nobody used.
+
+That last clause is the whole study.
+
+## The constraint that shaped everything
+
+A store colleague filling shelves has, generously, about eleven seconds of attention available for a device before the task in front of them reclaims it. Any output that takes longer than that to interpret does not get acted on — it gets dismissed, and after two weeks of dismissing, the notification becomes invisible.
+
+<Pull>
+Every previous attempt at this problem failed at the interface, not the model. Accurate forecasting delivered as a report is a report. Accurate forecasting delivered as one action with a deadline is a product.
+</Pull>
+
+So the design target was not forecast accuracy. It was: **what is the single highest-value action this colleague can take in this aisle right now, expressed in one line, with the reason available but not required.**
+
+<Wireframe
+  caption="The only screen that matters. Everything else in the product exists to produce this line."
+  rows={[
+    { blocks: [{ w: 12, label: 'Aisle 4 · 3 actions', h: 36 }] },
+    { blocks: [{ w: 12, label: 'Mark down: 18× yoghurt 500g — expires tomorrow', emphasis: true, h: 64 }] },
+    { blocks: [{ w: 6, label: 'Done' }, { w: 6, label: 'Why this?' }] },
+    { blocks: [{ w: 12, label: 'Next: gap in bakery, 2 facings', h: 48 }] }
+  ]}
+/>
+
+## The decisions
+
+<Decision
+  id="D-01"
+  question="Fixed shelf cameras or colleague-captured photos?"
+  chose="Colleague capture on existing store devices, on a prompted route."
+  rejected={[
+    'Fixed camera installation per aisle',
+    'Autonomous shelf-scanning robot',
+    'Integration with existing CCTV'
+  ]}
+  because="Fixed cameras have the better data and a capital cost per store that kills the rollout economics before a single store proves value. Capture-on-route reuses hardware colleagues already carry and produces images from the angle a human actually sees the shelf from — which turns out to matter for gap detection. CCTV resolution and angles are unusable for facing-level detail."
+  cost="Coverage is a function of compliance. If colleagues skip the route, the data goes stale silently. This required a separate design response — freshness is shown on every recommendation, so a stale one visibly de-rates itself."
+  revisitWhen="Camera hardware cost per aisle falls below roughly one month of the modelled waste saving for that aisle."
+/>
+
+<Decision
+  id="D-02"
+  question="Should the system show its forecast, or only its recommended action?"
+  chose="Action first, forecast on demand behind a 'why this?' affordance."
+  rejected={[
+    'Forecast dashboard with recommended actions beneath',
+    'Action only, no explanation available',
+    'Confidence percentage displayed on every action'
+  ]}
+  because="Eleven seconds. A forecast requires interpretation; an action requires a decision. But hiding the reasoning entirely destroys trust the first time a recommendation looks wrong — and it will look wrong, because the colleague standing at the shelf sometimes has information the system does not. 'Why this?' is used rarely and is the reason the rest is trusted."
+  cost="Store managers wanted the dashboard, and initially read the absence of one as the product being less capable. That needed a separate manager-facing view, which is a second surface to build and maintain."
+/>
+
+<WhenNotToUseAI
+  items={[
+    'Reorder quantity for stable, high-volume lines. Classical time-series methods are more accurate, cheaper, and explainable to a buyer who has to defend the order.',
+    'Expiry date reading from date codes. Where codes are printed to a standard, deterministic parsing beats a model and never hallucinates a date that lets expired stock stay on shelf.',
+    'Price setting. Markdown *timing* is a good AI problem. Markdown *amount* is a commercial policy decision with margin implications, and it should stay one.'
+  ]}
+/>
+
+## Success metric
+
+Not forecast accuracy. **Action completion rate** — the proportion of recommended actions actually completed, measured against a target of 70%.
+
+It is the only metric that captures whether the product works, because a perfectly accurate recommendation that is dismissed is worth exactly zero. It is also uncomfortable to report, which is a good sign: it makes the interface team and the model team accountable to the same number.

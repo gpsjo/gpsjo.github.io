@@ -1,0 +1,91 @@
+---
+title: 'Building the ticketing systems I now write requirements for'
+summary: 'Three and a half years as an engineer on rail ticketing and exchange features for Swiss and French distributors, promoted to SDE 2 along the way. The transferable lesson was not technical: every requirement carries an implementation cost the person writing it usually cannot see.'
+date: '2021-08-01'
+order: 3
+status: 'Shipped'
+role: 'Software Development Engineer → SDE 2 · Amadeus Labs'
+timeframe: 'Aug 2021 — Jan 2025'
+domain: 'Rail ticketing · Swiss and French distributors'
+tags: ['Python', 'APIs', 'Integration', 'Observability', 'Incident management']
+takeaway: 'I can estimate the shape of a cost before asking — whether a request is a new field or a new data model. That changes when I say no, from sprint three to refinement.'
+metrics: [
+  { label: 'Revenue loss avoided', value: '~€50k' },
+  { label: 'Markets', value: 'CH · FR' },
+  { label: 'Duration', value: '3.5 years' }
+]
+---
+
+## Context
+
+I joined Amadeus Labs as an engineer in August 2021, straight out of Punjab Engineering College, and spent three and a half years on ticketing and exchange systems used by Swiss and French rail distributors — front-end flows and the backend behind them. Promoted to SDE 2 in April 2024.
+
+It is the part of my history that most obviously has nothing to do with product management, and the part I draw on most. It is also the reason my current role feels familiar: I now write requirements for the Swiss market I used to build for.
+
+## Problem
+
+Two problems, and the second is the one that moved me.
+
+The immediate one was detection. Failures in the voucher and exchange path did not announce themselves. They showed up in the logs, and the logs were only read when someone already suspected something. A fault could run for a while before anyone noticed, and in a system that handles money, "a while" has a price.
+
+The structural one: requirements arriving at the team were consistently written by people with no visibility of what they cost. Not through carelessness — there was no feedback loop. A stakeholder asked for a field; nobody told them the field needed a migration, a change to an integration contract, and a coordinated release with another team. They asked for something reasonable, got something slow, and concluded engineering was slow.
+
+## Constraints
+
+- **Legacy integration surface.** Contracts other organisations depended on, some predating everyone working on them.
+- **Data models** encoding decisions made years earlier by people who had left.
+- **A release process** that made coordinated cross-team changes genuinely expensive.
+- **Safety and operational continuity.** Production issues in this domain are not cosmetic.
+
+## Decision
+
+<Decision
+  id="E-03"
+  question="Wait for failures to be reported, or build detection for them?"
+  chose="Built a Python log analytics and alerting tool that parsed the relevant logs continuously and raised an alert on the failure signatures we already knew about."
+  rejected={[
+    'Ask for better monitoring from the platform team — correct owner, wrong timescale',
+    'Add more logging and rely on someone reading it',
+    'Handle it in the existing Grafana dashboards, which nobody watched outside an incident'
+  ]}
+  because="The signatures were already known — the gap was that nobody was looking. A small tool that watched continuously converted a detection problem into a notification problem, which is much easier. It also did not require anyone else to change their behaviour, which is why it shipped."
+  cost="It was a tool I owned personally, outside the platform's monitoring story. That is fine while it works and a liability the moment I move on."
+/>
+
+## Execution
+
+The tool caught a voucher extraction fault early enough to avoid roughly €50,000 in revenue loss. That is what it was recognised for internally, though the more useful outcome was that it kept running.
+
+Alongside that: maintenance rotations on high-priority production incidents, root cause analysis, and using Grafana dashboards to argue for specific fixes rather than general hardening — a metric with a story attached moves a sprint plan in a way that "we should improve reliability" does not.
+
+I also started taking backlog grooming and bug triage more seriously than the role required, translating requests into their cost shape. Not estimates — categories: *within the current model*, *changes the model*, *changes a contract someone else depends on*. Deliberately crude. The value was not precision, it was that a non-technical stakeholder could hold three categories in their head and use them, which no estimate has achieved.
+
+## Trade-offs
+
+<TradeOffs
+  items={[
+    { gain: 'Faults detected in minutes instead of on a customer report', give: 'A personally-owned tool outside the platform monitoring story' },
+    { gain: 'Requesters could self-serve a rough cost before asking', give: 'The categories were imprecise in a way an estimate would not be' },
+    { gain: 'Built the feasibility intuition I now use daily', give: 'Time not spent going deeper as an engineer' }
+  ]}
+/>
+
+## Outcome
+
+The direct outcome was the €50,000 and the internal Pacesetter award. The promotion to SDE 2 in April 2024 came off the back of that work and the incident rotations.
+
+The consequential outcome was personal: this is where I found that the work I valued most sat upstream of the code, which is why I moved to the product side in January 2025 — onto the same platform, for a different market.
+
+## Reflection
+
+I should have written the cost categories down and shared them rather than using them verbally. They lived in my head for over a year, which meant their value did not survive me changing role. Almost everything durable I have done since has been durable specifically because it was written down, and I learned that here by failing to.
+
+I should also have handed the alerting tool to the platform team properly rather than maintaining it myself. It worked, which made it easy to not deal with.
+
+## Where AI would and would not help here
+
+**Worth building.** Impact analysis on a proposed change — given a schema and a diff, which consumers are affected. Mechanical, high value, and currently dependent on whoever has been there longest.
+
+**Worth testing.** Explaining a legacy system to someone new. The hardest part of the job was building a mental model of code nobody could explain. Caveat: a confident wrong explanation of legacy behaviour is worse than no explanation.
+
+**Would decline.** Generating the integration contract. The contract is an agreement between two organisations. Its value is that specific humans committed to it.

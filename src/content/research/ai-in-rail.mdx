@@ -1,0 +1,100 @@
+---
+title: 'AI in rail: where it works, where it stalls, and why'
+summary: 'A structured survey of AI deployment across UK and European rail — asset maintenance, disruption management, revenue protection and passenger information — and an argument that the constraint is almost never model capability.'
+date: '2026-06-28'
+status: 'Speculative'
+featured: true
+tags: ['Rail', 'Industry research', 'AI adoption', 'Enterprise']
+takeaway: 'Rail has adopted AI successfully wherever there is a sensor, a maintenance budget and no passenger in the loop — and stalled almost everywhere a decision touches a person. That is a governance pattern, not a technology pattern.'
+metrics: [
+  { label: 'Domains surveyed', value: '4', note: 'Asset, disruption, revenue, information' },
+  { label: 'Deployment maturity spread', value: 'Wide', note: 'Production to pilot-purgatory' },
+  { label: 'Most common failure point', value: 'Governance', note: 'Not accuracy, not cost' }
+]
+related: ['case-studies/ai-delay-repay-assistant', 'ai-product-thinking/ai-adoption']
+---
+
+<Callout type="note" title="Method and limits">
+Desk research across published operator reports, industry press, supplier case studies and regulatory publications, structured by my own working knowledge of the domain. This is a **synthesis and an argument**, not primary research — I have not interviewed operators for it, and where I am inferring rather than citing I say so. Treat the pattern as a hypothesis worth testing, not a measured finding.
+</Callout>
+
+## The pattern
+
+Rail is a useful industry to study because it is simultaneously very advanced and very stuck. Predictive maintenance on rolling stock is genuinely mature — production systems, real savings, well-understood economics. Anything involving a decision that affects a named passenger is, almost without exception, in pilot.
+
+The gap is not model capability. The same techniques underlie both.
+
+<Mermaid caption="Adoption maturity mapped against who bears the consequence of an error. The correlation is close to perfect and it is not about difficulty.">{`
+flowchart TB
+  subgraph Mature["Production — consequence falls on the operator"]
+    A["Predictive maintenance<br/>vibration, thermal, acoustic"]
+    B["Timetable optimisation<br/>simulation-assisted planning"]
+    C["Energy optimisation<br/>driver advisory systems"]
+  end
+  subgraph Emerging["Piloting — consequence is shared"]
+    D["Disruption re-planning<br/>crew and stock reallocation"]
+    E["Demand forecasting<br/>capacity and revenue"]
+  end
+  subgraph Stalled["Stuck — consequence falls on a passenger"]
+    F["Automated compensation decisions"]
+    G["Revenue protection targeting"]
+    H["Personalised disruption advice"]
+  end
+  Mature --> Emerging --> Stalled
+`}</Mermaid>
+
+## Domain by domain
+
+### Asset maintenance — genuinely mature
+
+The strongest case in the industry, and instructive about why.
+
+The failure mode is a component that degrades measurably before it fails. Sensor data is abundant, continuous and structured. The ground truth is unambiguous — the part failed or it did not. The consequence of a false positive is an unnecessary inspection, which is cheap and boring. The consequence of a false negative is what the system exists to prevent, so the asymmetry pushes in the direction of caution naturally.
+
+Every property that makes this tractable is absent in the stalled domains.
+
+### Disruption management — the interesting middle
+
+When a service is disrupted, someone has to re-plan crew, stock and timetable under time pressure with incomplete information. It is a constrained optimisation problem with a well-defined objective, and it is exactly the sort of thing computers are good at.
+
+It is stuck in pilot at most operators, and the reason given is rarely accuracy. It is that the controller is accountable for the decision, and a recommendation they cannot interrogate in the ninety seconds available is a recommendation they will not take.
+
+<Callout type="insight" title="The product lesson">
+This is a latency-of-*justification* problem, not a latency-of-*inference* problem. The system produces an answer in two seconds and the controller needs to understand why in ten. Almost every deployment I can find has optimised the first number, which was never the binding constraint.
+</Callout>
+
+### Revenue protection — where the governance wall is
+
+Identifying likely fare evasion is technically straightforward and the reason it stalls is entirely appropriate. Any targeting model trained on historical enforcement data learns historical enforcement patterns, which reflect where staff were deployed rather than where evasion occurred. Deploy it and you get a system that recommends enforcing where enforcement already happened, with a statistical veneer.
+
+Operators that have looked at this closely have mostly, correctly, stopped. The ones that have not are running a fairness liability with a business case attached.
+
+### Passenger information — the unexploited one
+
+The clearest opportunity, and the least worked on.
+
+During disruption, passengers do not want the timetable. They want to know whether to wait or find another route, which requires reasoning over live performance, alternative routes, ticket acceptance arrangements and the passenger's actual destination. The information exists across four systems, none of which talk to each other in a form a passenger can act on.
+
+This is a retrieval and synthesis problem with a passenger-visible output — which puts it in the stalled column on governance grounds, despite being the highest-value opportunity in the survey. That tension is the whole finding.
+
+## The argument
+
+<Pull>
+Rail has adopted AI wherever the consequence of an error falls on the operator, and stalled wherever it falls on a passenger. This is not caution about technology. It is an accurate reading of where the accountability sits.
+</Pull>
+
+Which means the productive work in rail AI is not better models. It is:
+
+<Framework
+  name="What would actually unblock the stalled domains"
+  steps={[
+    { title: 'Design for asymmetric errors explicitly', body: 'Stop reporting accuracy. Report the two error rates separately, price each, and let the governance conversation happen against real numbers instead of a single figure nobody can interpret.' },
+    { title: 'Make the human review path the product, not the fallback', body: 'Every stalled domain becomes deployable if the automation is bounded to the direction where errors are cheap. Auto-approve, never auto-reject. Recommend, never decide. This is a product design choice, and it is the one that unlocks the sector.' },
+    { title: 'Optimise justification latency, not inference latency', body: 'The controller has ninety seconds. Build for the explanation budget, not the compute budget.' },
+    { title: 'Treat training data provenance as a fairness question', body: 'In revenue protection this is decisive. Any model trained on enforcement history needs a documented answer to "what does this data actually record" before it needs an accuracy number.' }
+  ]}
+/>
+
+## What I would want to test
+
+This synthesis rests on a pattern I can see in public information, and it deserves primary research. The specific question I would put to operators: **in the domains that stalled, what was the stated reason and what was the actual one?** My hypothesis is that "accuracy was not good enough" is frequently a socially easier way to say "nobody was willing to own the decision" — but that is a hypothesis, and I have not tested it.

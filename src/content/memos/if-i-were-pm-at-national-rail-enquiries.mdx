@@ -1,0 +1,87 @@
+---
+title: 'If I were PM at National Rail Enquiries'
+summary: 'A strategy memo arguing that the product is solving the wrong job during disruption — passengers do not need the timetable, they need a decision — and a sequenced plan to change that without touching the safety-critical path.'
+date: '2026-05-22'
+status: 'Concept'
+tags: ['Strategy memo', 'Rail', 'Passenger information', 'North star']
+takeaway: 'The north star should not be information accuracy. It should be the proportion of disrupted journeys where the passenger made a decision they did not later regret.'
+related: ['research/ai-in-rail', 'ai-product-thinking/ai-product-metrics']
+---
+
+<Callout type="note" title="Provenance">
+An outside-in memo written from public information and domain familiarity. I have no internal data, no access to their roadmap, and no relationship with the organisation. Every assumption that carries weight is flagged.
+</Callout>
+
+## The situation
+
+During normal operation, the product works. Timetables, platforms, live running — accurate, fast, trusted.
+
+During disruption, which is when it matters most, the product tells a passenger what is happening and leaves them to work out what to do about it. Those are different jobs, and only the second one is urgent.
+
+<Pull>
+A passenger standing on a platform watching three cancellations does not have an information problem. They have a decision problem, and the product is answering a question they stopped asking four minutes ago.
+</Pull>
+
+## Vision
+
+**Every disrupted passenger gets a recommendation they can act on, not a status they have to interpret.**
+
+Not "your train is cancelled". Instead: *"The 14:22 via Reading gets you there 25 minutes later. Your ticket is accepted. Platform 4, six minutes."*
+
+That single sentence requires live performance data, routing, ticket acceptance rules and the passenger's actual destination. All four exist in the industry. None of them are assembled into an answer.
+
+## North star
+
+**Proportion of disrupted journeys where the passenger reached their destination via a route they chose from the product, and did not subsequently find a better option they had missed.**
+
+Long, deliberately. Three properties make it worth the awkwardness:
+
+- It measures a **decision outcome**, not information delivery.
+- It cannot be gamed by showing more information — showing more usually makes it worse.
+- The second clause captures regret, which is the actual failure mode. A passenger who waited fifty minutes for a train while an accepted alternative left ten minutes in was failed by the product even though every datum shown was accurate.
+
+Supporting metrics: time from disruption event to passenger action; ticket-acceptance awareness rate (a large, measurable and almost entirely unaddressed gap); alternative-route take-up.
+
+Explicitly not a north star: sessions, session duration, or information accuracy. Accuracy is a hygiene factor already at a high level, and session duration is inversely related to success here — a passenger who spends nine minutes in the app during disruption has been failed.
+
+## Where the value is
+
+<Framework
+  name="The three gaps, in order of value per unit of effort"
+  steps={[
+    { title: 'Ticket acceptance is invisible', body: 'During disruption, operators routinely accept each other’s tickets. Passengers overwhelmingly do not know this, so they wait for a specific train they believe their ticket is tied to. This is the cheapest large win available: the data exists, the rules are published, and surfacing it changes behaviour immediately. I would ship this before anything involving a model.' },
+    { title: 'Alternatives are not ranked by what the passenger needs', body: 'Options are presented as a list of departures. A passenger needs them ranked by arrival time at their destination, with confidence attached — which requires reasoning over live performance rather than the planned timetable.' },
+    { title: 'Confidence is never expressed', body: 'A train showing "on time" nine minutes before departure at a station where the inbound service is thirty minutes late is not on time; it is a prediction presented as a fact. Expressing uncertainty is the highest-trust and hardest change, and it should come last because it requires the other two to be trusted first.' }
+  ]}
+/>
+
+## Roadmap
+
+**Now — ticket acceptance surfacing.** No model required. Publish acceptance arrangements into the disruption view as a rule-driven feature. Measures the appetite for the whole direction with almost no risk. If passengers do not act on this, the rest of the memo is wrong.
+
+**Next — destination-first alternatives.** Re-rank options by predicted arrival at the passenger's stated destination. Uses live performance data, which the industry already has. First place where prediction enters the product, and it enters as a ranking rather than an assertion.
+
+**Later — a stated recommendation with expressed confidence.** One recommended option, with a legible reason and an honest confidence band. This is the vision, and it should not ship until the first two have earned the trust it requires.
+
+**Not on the roadmap:** a conversational assistant. It converts a two-second glance into a typing task, at a moment when the passenger is walking, carrying luggage and stressed. This is the most frequently proposed AI feature for this product and I would spend real capital resisting it.
+
+## Prioritisation logic
+
+<TradeOffs
+  items={[
+    { gain: 'Ticket acceptance ships in weeks with rules, not models', give: 'Feels unambitious next to an AI roadmap, and will be criticised internally for that' },
+    { gain: 'Destination-first ranking uses existing industry data', give: 'Requires the product to take a position on which route is better — an accountability the organisation has historically avoided' },
+    { gain: 'Expressed confidence would materially change trust', give: 'Showing uncertainty invites blame when the uncertain case resolves badly; needs institutional cover before it ships' },
+    { gain: 'Every step is independently valuable and independently reversible', give: 'Slower to a demonstrable AI story than a single ambitious launch' }
+  ]}
+/>
+
+## The trade-off I would defend
+
+Making a recommendation means accepting accountability for it. An organisation that currently only reports facts would be moving to a position where it advises, and advice can be wrong in a way that a departure board cannot.
+
+That is the real reason this product has not changed, and it is a legitimate concern rather than an institutional failure. My argument is that the accountability already exists — a passenger who missed an accepted alternative because the product did not mention it was failed by the product either way. The choice is between an unacknowledged failure and an owned one, and only the second can be measured and improved.
+
+## What would prove me wrong
+
+If ticket acceptance surfacing ships and take-up of alternative routes does not move, the core assumption — that passengers want a decision and lack the inputs — is wrong. The more likely alternative explanation is that passengers do not trust the product enough to act on its advice at all, in which case the sequencing above is right and the timeline is much longer than I have assumed.

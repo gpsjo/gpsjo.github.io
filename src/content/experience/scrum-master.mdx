@@ -1,0 +1,111 @@
+---
+title: 'Owning the Swedish market and running the team that delivered it'
+summary: 'A year holding both Product Owner and Scrum Master for Swedish rail. Usually a staffing compromise; it turned out to be the fastest feedback loop I have had, because I watched my own vague acceptance criteria become someone else’s blocked afternoon.'
+date: '2025-01-01'
+order: 2
+status: 'Shipped'
+role: 'Product Definition Analyst 2 + Scrum Master · Amadeus Labs'
+timeframe: 'Jan 2025 — Dec 2025'
+domain: 'Rail distribution · Swedish market · team of 10+'
+tags: ['Requirements engineering', 'Agile', 'SAFe', 'Backlog management', 'Delivery flow']
+takeaway: 'Most of the delivery gain came from removing the same impediments repeatedly, not from planning better. The planning was mostly fine. The stopping was the problem.'
+metrics: [
+  { label: 'Adoption / booking volume change', value: '~25%' },
+  { label: 'Sprint commitments met', value: '91%' },
+  { label: 'Cycle time, dev to release', value: '−20%' }
+]
+---
+
+<Callout type="note" title="On specifics">
+Written to be useful without disclosing anything commercially sensitive. Internal delivery measures I can walk through in a conversation, not audited numbers — and team measures, not solo ones.
+</Callout>
+
+## Context
+
+In January 2025 I moved off engineering and onto the product side, taking the Swedish market as Product Definition Analyst and picking up Scrum Master for the same team.
+
+Combining the two has a well-known failure mode: the person who wrote the requirement facilitates the retrospective about the requirement being unclear. It also has an advantage nobody talks about. I saw, within days, exactly what my own imprecision cost.
+
+Rail distribution in Europe is not one product. Each national market has its own fare rules, standards body and operational scenarios, and a platform serving several of them has to make those differences explicit somewhere. That somewhere is the functional specification, and for Sweden that was me.
+
+## Problem
+
+Two problems, at two altitudes.
+
+The market knowledge was distributed and undocumented. Answering "does Sweden allow this?" meant asking whoever had last worked on it, and the answer varied by who you asked. Fine until two teams build against two different answers.
+
+The delivery problem looked like predictability — commitments made at planning were not consistently met. From the facilitation side the actual problem was visible: a meaningful share of every sprint went on clarification and waiting. Engineers stopping to ask what something meant, waiting, context-switching, coming back. None of it appeared in any metric. It looked like the work was slow. It was that the work kept stopping.
+
+## Constraints
+
+- **Regulated and safety-relevant.** Some behaviour is not ours to choose, and knowing which part is fixed is a large share of the job.
+- **Multiple markets on one platform.** A Swedish decision has to be checked against the shared model.
+- **Servant leadership, not authority.** The team did not report to me. Every change had to be agreed, not instructed.
+- **Dual-role conflict.** I was frequently the source of the ambiguity discussed in the retrospective I was facilitating.
+- **SAFe cadence.** Sprint-level changes had to survive a quarterly planning rhythm I did not control.
+
+## Decision
+
+<Decision
+  id="E-02"
+  question="Improve planning accuracy, or attack the interruptions?"
+  chose="Track the impediments and write the market knowledge down. Every stoppage got named and reviewed as a group each sprint, without blame; every recurring Swedish functional question became documented knowledge."
+  rejected={[
+    'Push for tighter estimation so commitments are more accurate',
+    'Add a requirements sign-off gate before work enters the sprint',
+    'Reduce commitment size until the team reliably hits it',
+    'Stay the human index for market knowledge — faster per question, and it makes you hard to replace'
+  ]}
+  because="Commitment accuracy is an output; attacking it directly produces padding, not throughput. Naming the stoppages turned an invisible cost into a specific list, and the list named the recurring kinds of blocker — several of which I had authored. Being the human index also concentrates risk in one person taking leave."
+  cost="I was a primary source of what got logged, and I ran the meeting where it was reviewed. That had to be named out loud and repeatedly. A team that suspects the log is a blame instrument stops populating it within two weeks."
+  revisitWhen="If the impediment list stops producing changes and becomes a record kept for its own sake, drop it."
+/>
+
+## Execution
+
+The intervention was small: a shared list, two minutes at stand-up, a review of patterns rather than incidents.
+
+The patterns were unglamorous and consistent. Missing error-state definitions. Unstated assumptions about existing behaviour. Acceptance criteria that described the happy path and stopped. A handful of categories accounted for most of the volume, and once named they were straightforward to design out of the story template.
+
+The second change was making blocked work visible daily rather than at review. A blocker found at review is a post-mortem; the same blocker on day two is a sequencing decision.
+
+The third was the handoff between engineering, QA and product. Work finished development and then waited — not because anyone was idle, but because nobody owned the gap. Making that transition explicit in the workflow is where most of the cycle time reduction came from.
+
+On the product side: a one-page problem statement agreed before specification, backlog ordering and acceptance criteria owned by me, and quarterly PI planning across 20+ sprints with most of the preparation spent on dependencies rather than scope.
+
+## Trade-offs
+
+<TradeOffs
+  items={[
+    { gain: 'Market knowledge survived me being unavailable — and then survived me leaving the market', give: 'Maintaining documentation is unglamorous and nobody thanks you for it' },
+    { gain: 'The cost of interruption became visible and reducible', give: 'Tracking it is overhead that decays the moment anyone stops caring' },
+    { gain: 'Defining and delivering created a fast feedback loop', give: 'A real conflict of interest in retrospectives that had to be actively managed' },
+    { gain: 'Pattern review permanently improved the story template', give: 'A heavier template, which teams push back on and are sometimes right to' }
+  ]}
+/>
+
+## Outcome
+
+Cycle time from development to release fell by roughly 20%, driven almost entirely by fewer stops rather than faster work. Sprint predictability improved by around 10%, and the team averaged 91% of sprint commitments met.
+
+Release sequencing over the year coincided with roughly a 25% increase in customer adoption and booking volumes. I want to be careful with that number: I owned the prioritisation, not the whole causal chain, and market conditions moved too.
+
+The durable outcome is the template change. The recurring ambiguity categories became mandatory sections, which means the improvement outlived the tracking practice and outlived my time on the market — I handed Sweden over in December 2025 and the documentation went with it, which was the entire point of writing it down.
+
+## Reflection
+
+I under-instrumented. I have good qualitative evidence that ambiguity dropped and weaker numbers than I would like, because I did not baseline defect origin before changing how refinement worked. That is the mistake I would not repeat, and I did not repeat it — but only because someone asked me for the baseline later and I did not have it.
+
+I also over-indexed on ceremony quality early. I spent the first couple of months trying to run better retrospectives when the useful move was much duller: making the development-to-QA handoff explicit. The process improvement people notice is rarely the one that matters.
+
+And I held onto velocity as a reporting metric longer than I believed in it. When I eventually proposed reporting cycle time alongside it, nobody objected. I had constructed the resistance myself.
+
+## Where AI would and would not help here
+
+**Worth building.** Clustering the impediment log. The manual pattern review was the entire value of the practice and took real time; classifying free-text entries into recurring categories suits it well, with a small controlled corpus and a human validating.
+
+**Worth testing.** Running a model over a draft story asking what system state is not covered. Roughly one story in three returns something worth adding, in my own informal testing.
+
+**Would decline.** Generating acceptance criteria outright. Better coverage, worse actionability — nineteen unranked criteria when the job is selecting the three that matter.
+
+**Would decline.** Summarising retrospectives. The value of a retrospective is that the team said the thing out loud to each other. A summary is a record of a ritual whose value was the ritual.

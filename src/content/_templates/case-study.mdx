@@ -1,0 +1,142 @@
+---
+title: 'Case study title'
+summary: 'Two sentences. What the problem was and what the interesting decision was. This appears on the index card and in search results, so it must earn a click on its own.'
+date: '2026-01-01'
+status: 'Concept'
+draft: true
+domain: 'Domain · regulated?'
+role: 'What you actually owned'
+timeframe: '2026'
+stack: ['Technique', 'Technique']
+tags: ['Tag', 'Tag']
+takeaway: 'One sentence a recruiter could quote. The non-obvious thing you learned.'
+metrics: [
+  { label: 'Metric name', value: '00%', note: 'Modelled or measured — say which' },
+  { label: 'Metric name', value: '00', note: '' }
+]
+related: ['evaluations/some-slug', 'ai-product-thinking/some-slug']
+---
+
+{/*
+  CASE STUDY TEMPLATE
+  Target: 2,500+ words. Remove this comment and set draft: false to publish.
+
+  Non-negotiables:
+  - Provenance callout at the top. Concept vs shipped, modelled vs measured.
+  - At least 3 Decision blocks with a real `rejected` list and a real `cost`.
+  - A "rejected directions" section. Killed ideas are the strongest signal here.
+  - An evaluation plan with thresholds set BEFORE results.
+  - A WhenNotToUseAI block.
+  - A reflection that names something you got wrong or are unsure about.
+*/}
+
+<Callout type="note" title="Provenance">
+State plainly: is this shipped or concept? Are the numbers measured or modelled? Where did the domain knowledge come from? Do this first, always.
+</Callout>
+
+## Context
+
+The situation. Who the users are, what the domain constraints are, what the money looks like. Enough that a reader outside your industry can follow.
+
+<Marker>The problem</Marker>
+
+## The problem worth solving
+
+State the naive framing, then reject it. The reframe is the product thinking.
+
+<Pull>
+The one-sentence version of the reframe.
+</Pull>
+
+Name the error types and their asymmetry. This is where most AI case studies stop being generic.
+
+<Metrics
+  caption="Say whether these are modelled or measured, and state the assumptions."
+  items={[
+    { label: 'Label', value: '00', note: 'Note' }
+  ]}
+/>
+
+## Constraints I was designing inside
+
+Not obstacles — the shape of the solution space. Regulatory, workflow, cost, data, organisational.
+
+<Marker>Architecture</Marker>
+
+## The shape of the system
+
+<Mermaid caption="Say what the diagram shows and which box is the actual product decision.">{`
+flowchart TB
+  A["Input"] --> B["Process"]
+  B --> C{"Decision point"}
+  C -->|"path"| D["Outcome"]
+`}</Mermaid>
+
+Three observations about the diagram that are not visible in the diagram.
+
+## The decisions
+
+<Decision
+  id="D-01"
+  question="The question, phrased as a question."
+  chose="What you chose, specifically."
+  rejected={['Option', 'Option', 'Option']}
+  because="The reasoning. This should be defensible to someone who preferred a rejected option."
+  cost="What it cost. If you cannot name a cost, you have not made a decision."
+  revisitWhen="The condition under which this should change."
+/>
+
+<Marker>Rejected directions</Marker>
+
+## Ideas I killed
+
+The AI-shaped idea that solves a problem users do not have. The technically feasible and ethically problematic one. The one that belongs in a separate product.
+
+<Marker>Evaluation</Marker>
+
+## The evaluation plan
+
+### Dataset
+
+Stratified table. Say why each stratum is present and which is over-sampled.
+
+### What gets measured
+
+<ScoreBars
+  caption="Thresholds, not results — say which. Set before building."
+  unit="%"
+  items={[{ label: 'Criterion', value: 90, note: 'Note' }]}
+/>
+
+### What would stop the launch
+
+Hard gates. Include at least one that is about the human workflow, not the model.
+
+<WhenNotToUseAI items={['Condition', 'Condition', 'Condition']} />
+
+<Marker>Delivery</Marker>
+
+## Launch strategy
+
+<Framework
+  name="Sequenced rollout"
+  steps={[{ title: 'Phase — duration', body: 'What happens and the exit condition. Exit conditions, not dates.' }]}
+/>
+
+## What success looks like
+
+<TradeOffs items={[{ gain: 'What this buys', give: 'What it costs' }]} />
+
+North star, guardrails, health metrics. State what is deliberately *not* on the dashboard and why.
+
+## Roadmap
+
+Next / two quarters / three quarters. Plus an explicit "not on the roadmap" list.
+
+## Reflection
+
+What you would worry about. What you got wrong. What you still do not have an answer to.
+
+<Callout type="insight" title="The transferable part">
+Strip the domain. What generalises?
+</Callout>

@@ -1,0 +1,73 @@
+---
+title: 'Product name'
+summary: 'The single product decision that defined this product, and what it reveals about where AI belongs in a workflow. Lead with the insight, not the product description.'
+date: '2026-01-01'
+status: 'Shipped'
+draft: true
+tags: ['Teardown']
+takeaway: 'The non-obvious thing about how this product is constructed.'
+related: []
+---
+
+{/*
+  TEARDOWN TEMPLATE
+  A feature list is not a teardown. Find the ONE decision that determined everything
+  else, then work outward from it. Be explicit that this is outside-in analysis.
+*/}
+
+<Callout type="note" title="Provenance">
+Outside-in analysis from public information and use. No internal data. Flag where you are inferring.
+</Callout>
+
+## The problem it addresses
+
+Not what it does — what job it is hired for, and how that differs from what competitors assumed.
+
+## The decision that defined the product
+
+<Decision
+  id="T-01"
+  question="The fork in the road."
+  chose="What they chose."
+  rejected={['What most competitors did', 'Option', 'Option']}
+  because="Why this unlocked something the alternatives could not."
+  cost="What it cost them. Every good decision has one."
+  revisitWhen="What would make this the wrong call."
+/>
+
+## User journey
+
+<Mermaid caption="Point at the step where trust is built or lost.">{`
+flowchart LR
+  A["Entry"] --> B["Core loop"]
+  B --> C{"Trust moment"}
+  C -->|"accept"| D["Value"]
+  C -->|"reject"| B
+`}</Mermaid>
+
+<Pull>
+The design insight, generalised beyond this product.
+</Pull>
+
+## AI strategy
+
+Two or three deliberate choices. What is the moat, and is it durable?
+
+## Business model
+
+How money is made against a variable cost of goods. Where the structural tension is.
+
+## Risks
+
+Platform risk. Commoditisation risk. Segment risk. Be specific about which is existential.
+
+## Missed opportunities
+
+The onboarding gap. The unexploited data. The natural extension nobody has built.
+
+## What I would do as PM
+
+<Framework
+  name="Sequenced"
+  steps={[{ title: 'Move', body: 'Why, and why in this order.' }]}
+/>

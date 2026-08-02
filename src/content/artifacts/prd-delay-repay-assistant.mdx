@@ -1,0 +1,107 @@
+---
+title: 'PRD — Delay Repay Assistant, v1'
+summary: 'The actual working document behind the Delay Repay case study, published unedited in form. Includes the out-of-scope list, the riskiest assumption, and the open questions I had not resolved when it was written.'
+date: '2026-07-18'
+status: 'Concept'
+tags: ['PRD', 'Rail', 'Product artifacts', 'Human-in-the-loop']
+takeaway: 'Published with its gaps intact. A PRD with no open questions section was either written after the fact or is hiding something.'
+related: ['case-studies/ai-delay-repay-assistant', 'evaluations/prd-generation-rubric']
+---
+
+<Callout type="note" title="Why this is published as-is">
+Polished artefacts teach nothing. This is the working document in its working form, including the sections that are uncomfortable to publish — the assumption that could invalidate the plan, and the four questions I did not have answers to. Formatting is cleaned up; content is not.
+</Callout>
+
+---
+
+**Owner:** Product Definition · **Status:** Draft for review · **Reviewers:** Engineering lead, Claims operations lead, Data protection, Finance
+
+---
+
+## 1. Problem
+
+Claims handlers spend a median of nine minutes per Delay Repay claim, of which roughly six are spent interpreting evidence images and reconciling them against timetable and fares data. At ~40,000 claims per month this is approximately 2.4 FTE of interpretation work on a task where the underlying service performance data is already authoritative and machine-readable.
+
+**This is falsifiable.** If a time-and-motion study shows interpretation is under three minutes of the nine, the business case does not hold and this document should be withdrawn.
+
+## 2. What we are not solving
+
+Stated first, deliberately, because scope defence is easier before anyone is attached to an idea.
+
+- **Multi-leg journeys across operators.** The largest remaining manual category. Genuinely harder reconciliation; deserves its own definition work rather than being appended here.
+- **Appeals.** Appeals are where the system already failed once. Out of scope permanently for v1.
+- **Proactive claim generation.** Requires journey tracking and a consent model this product does not have.
+- **Fraud detection across claims.** Requires a fairness review and governance process that do not exist. Separate initiative.
+- **Any change to compensation policy or bands.** Policy, not product.
+
+## 3. Riskiest assumption
+
+**That confidence scores from the extraction stage are well-calibrated enough to route on.**
+
+Everything in this design depends on it. If the model says 0.95 and is right 80% of the time, the confidence gate is decorative and the architecture is wrong — not slightly wrong, structurally wrong.
+
+**How we test it before committing:** the six-week shadow mode phase exists primarily to produce a calibration curve on live distribution. If calibration error in the top bucket exceeds 5 percentage points and cannot be corrected by threshold adjustment, we stop and reconsider the approach rather than proceeding to phase two.
+
+## 4. Requirements
+
+### 4.1 Must have
+
+| ID | Requirement | Acceptance |
+|---|---|---|
+| R1 | Extract origin, destination, date, time, reference and price from an evidence image | ≥97% field accuracy on the clean and mild strata of the evaluation set |
+| R2 | Reconcile extracted fields against timetable and fares data before any decision | 100% of claims pass through reconciliation; failures route to review |
+| R3 | Produce a per-claim confidence score with per-field components | Score present on every claim, including failures |
+| R4 | Auto-approve only above the configured threshold with full field agreement | No auto-approval path exists that bypasses reconciliation |
+| R5 | Never auto-reject. All rejections and partial awards route to a human | Enforced in code, not configuration. Covered by a test that fails the build. |
+| R6 | Record which evidence region supported which extracted field | Decision record retrievable for the statutory retention period |
+| R7 | Redact name and payment fragments from OCR output before extraction | Verified by sampling the extraction-stage payload |
+| R8 | Operations lead can disable auto-approval without engineering involvement | Admin control, documented, tested in a drill before go-live |
+
+### 4.2 Should have
+
+- Field-level confidence surfaced in the reviewer interface (deferred to v1.1 — see open questions).
+- Reviewer corrections captured into the evaluation set automatically.
+- Daily blind audit sample of auto-approved claims.
+
+### 4.3 Explicitly rejected
+
+- Conversational claim submission. Solves a problem passengers do not have; adds an unbounded input surface.
+- Confidence percentage shown to the passenger. Invites argument about a number they cannot interpret and we cannot defend individually.
+- A standalone review application. Workflow gravity — see D-04 in the case study.
+
+## 5. Success metrics
+
+**North star:** proportion of valid claims resolved correctly within 24 hours of submission.
+
+**Guardrails — any breach halts rollout:**
+
+| Metric | Threshold |
+|---|---|
+| False approval rate, auto-approved band | < 0.5% |
+| Appeal rate on automated decisions | ≤ current manual baseline |
+| Assisted-band handling time | ≥ 30% below fully manual |
+| Fraud stratum reaching auto-approval | 0 |
+
+**Deliberately not a headline metric:** extraction accuracy. It is a diagnostic. Putting it on the dashboard invites optimising a number that does not correspond to passenger outcome.
+
+## 6. Open questions
+
+Unresolved at the time of writing. Published rather than quietly closed.
+
+1. **Reviewer incentive problem.** Reviewer corrections improve the system. Reviewers can see this. What stops diligence degrading as the automation visibly reduces the need for reviewers? This is a product design problem and I do not have an answer.
+2. **Threshold governance.** The confidence gate is a product decision with financial consequence. Who signs off a change — product alone, or product plus finance? Unresolved with the finance lead.
+3. **Escalation cost variance.** Bimodal cost per claim makes forecasting harder. Is a hard monthly escalation budget acceptable, and what happens when it is exhausted mid-month?
+4. **Degraded-mode behaviour.** If the extraction service is unavailable during a major disruption spike, does everything queue or does everything route to manual? Manual is safer and may be operationally impossible at spike volume. Needs an operations decision, not a technical one.
+
+## 7. Decision log
+
+| ID | Decision | Date | Revisit condition |
+|---|---|---|---|
+| D-01 | No autonomous rejection, permanently | — | Only if false-rejection cost stops being asymmetric |
+| D-02 | Two-stage OCR then extraction | — | Multimodal models expose region-level attribution |
+| D-03 | Two confidence gates at 0.92 / 0.70 | — | Field-level error analysis shows one attribute dominating |
+| D-04 | Embed in existing case management system | — | Embedded surface measurably slows reviewers vs. prototype |
+| D-05 | Redact before extraction, 90-day image retention | — | Data protection review outcome |
+| D-06 | Mid-tier default with frontier escalation | — | Price gap narrows below ~3× |
+
+Full reasoning for each in the [case study](/case-studies/ai-delay-repay-assistant).

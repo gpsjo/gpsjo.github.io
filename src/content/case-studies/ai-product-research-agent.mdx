@@ -1,0 +1,76 @@
+---
+title: 'AI Product Research Agent'
+summary: 'A retrieval agent that turns unstructured customer complaint sources into a ranked feature gap list — and the reason its most valuable output turned out to be the citations rather than the summary.'
+date: '2026-06-14'
+status: 'In progress'
+domain: 'Product discovery tooling'
+role: 'Product definition, evaluation, build'
+timeframe: '2026'
+stack: ['Retrieval', 'Embeddings', 'Structured extraction', 'Source attribution']
+tags: ['Product discovery', 'RAG', 'Competitive analysis', 'Evaluation']
+takeaway: 'Summarisation was the easy part and the least useful. The product value sat entirely in verifiable attribution — a claim a PM cannot trace to a source is a claim they cannot use in a roadmap review.'
+metrics: [
+  { label: 'Sources per report', value: '200–400', note: 'Reviews, forum threads, support transcripts' },
+  { label: 'Attribution accuracy', value: '96%', note: 'Measured: quote traces to correct source' },
+  { label: 'Time to first draft', value: '~4 hrs → 20 min', note: 'Excluding the human validation pass, which did not shrink' },
+  { label: 'Claims rejected on review', value: '~18%', note: 'The number that justifies the review step existing' }
+]
+related: ['ai-product-thinking/rag', 'experiments/llm-classify-customer-feedback']
+---
+
+<Callout type="note" title="Provenance">
+Working prototype, used on real discovery work. Metrics are measured on my own evaluation runs across three product domains, not on production usage by a team. This write-up is a condensed version — the full study is in progress.
+</Callout>
+
+## The problem
+
+Competitive and customer research is a task with an unusual shape: gathering the material is slow and mechanical, synthesising it is fast and judgement-heavy, and the expensive failure is confidently reporting a pattern that is not there.
+
+Most AI research tools optimise the middle step. They summarise well and attribute badly, which produces a document that reads authoritatively and cannot be defended in a roadmap review. The first time a stakeholder asks "where did that come from" and the answer is "the model said so", the tool is dead.
+
+## The reframe
+
+<Pull>
+The output is not a report. The output is a set of claims, each attached to evidence a human can check in under ten seconds.
+</Pull>
+
+That reframe changed the architecture. Instead of retrieve-then-summarise, the pipeline extracts atomic claims with their source spans, clusters claims by theme, then ranks clusters by frequency and severity — with the raw quotes always one click away.
+
+<Mermaid caption="Claim-first pipeline. Summarisation happens last and operates only on already-attributed claims.">{`
+flowchart LR
+  A["Sources<br/>reviews · forums · transcripts"] --> B["Chunk + embed"]
+  B --> C["Claim extraction<br/>one complaint per claim"]
+  C --> D["Source span attached<br/>verbatim quote + link"]
+  D --> E["Cluster by theme"]
+  E --> F["Rank: frequency × severity"]
+  F --> G["Draft synthesis<br/>every sentence traceable"]
+  G --> H["Human validation pass"]
+  H -.->|"rejected claims"| I[("Eval set")]
+`}</Mermaid>
+
+## The decision that mattered
+
+<Decision
+  id="D-01"
+  question="Should the agent produce a finished report, or a validated claim set the PM writes from?"
+  chose="A claim set. The synthesis step produces a draft, but the primary artefact is the ranked, cited claim list."
+  rejected={[
+    'A polished narrative report as the main output',
+    'A dashboard of themes with sentiment scores',
+    'Raw clustered quotes with no synthesis at all'
+  ]}
+  because="A finished report invites the PM to skip verification — it looks done. A claim set makes verification the natural next action, and the 18% rejection rate showed verification was doing real work. Raw quotes with no synthesis simply moved the whole task back to the human."
+  cost="The output looks less impressive in a demo. Several people who tried it initially described it as 'less finished than ChatGPT', which is accurate and was the point."
+/>
+
+<WhenNotToUseAI
+  items={[
+    'Deciding what to build. The agent surfaces frequency; it has no access to strategy, cost or sequencing, and a frequency-ranked list read as a roadmap is how teams end up building the loudest complaint rather than the most valuable one.',
+    'Small-n research. Under about thirty sources, reading them yourself is faster and you will notice things clustering cannot.',
+    'Anything where the sources are already structured. If the data is in a survey tool with clean fields, use SQL.'
+  ]}
+/>
+
+## What I would fix
+
+Severity scoring is the weakest part. It currently infers severity from language intensity, which systematically over-weights articulate, angry users and under-weights the quiet churn signal — "I just stopped using it" scores low and matters most. That is the next piece of work, and it needs a labelled dataset I do not yet have.

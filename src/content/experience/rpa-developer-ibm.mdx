@@ -1,0 +1,75 @@
+---
+title: 'Automating processes nobody had written down'
+summary: 'Six months building robotic process automation at IBM. Short, early, and the origin of the pattern I have worked on ever since: the automation is the easy half, and the definition of what to automate is where the difficulty lives.'
+date: '2020-01-01'
+order: 4
+status: 'Shipped'
+role: 'RPA Developer · IBM, Kolkata'
+timeframe: 'Jan 2020 — Jun 2020'
+domain: 'Back-office process automation'
+tags: ['RPA', 'Process mapping', 'Automation', 'Early career']
+takeaway: 'You cannot automate a process until someone writes it down, and writing it down is where you discover that the documented process and the performed process are different things.'
+metrics: [
+  { label: 'Duration', value: '6 months' },
+  { label: 'Focus', value: 'Back-office workflows' }
+]
+---
+
+<Callout type="note" title="Scope">
+Six months, early career, and I am not going to inflate it. It is here because one thing I learned in it has shaped everything since.
+</Callout>
+
+## Context
+
+My first role: building robotic process automation for back-office workflows. The premise of RPA is straightforward — a person does a repetitive sequence of clicks and keystrokes across several systems, and a bot does it instead.
+
+## Problem
+
+The stated problem was always "automate this process". The actual problem was that nobody could tell me what the process was.
+
+Not through evasion. There was a documented version, usually written when the system was introduced, and there was the version people performed — which had accumulated workarounds, exceptions and one step that existed because of a system that had been decommissioned two years earlier. Automating the documented version produced a bot that failed on the third real input.
+
+## Constraints
+
+- **Brittle interfaces.** RPA drives the UI. A layout change breaks the bot, so anything that changed frequently was effectively un-automatable.
+- **Exception volume.** The happy path was 70% of the work. The remaining 30% was where all the complexity lived and where the time savings were assumed to come from.
+- **No authority to change the process.** I could automate the process as performed. I could not simplify it, even when simplifying it was obviously the better answer.
+
+## Decision
+
+<Decision
+  id="E-04"
+  question="Automate the process as documented, or observe what people actually do first?"
+  chose="Sit with the person doing the work and record the real sequence, exceptions included, before writing anything."
+  rejected={[
+    'Build from the process document — faster to start, and it is what was handed to me',
+    'Build the happy path first and add exceptions as they surfaced',
+    'Ask the team lead to describe the process rather than watching it'
+  ]}
+  because="The documented process and the performed process were different every single time. Asking a team lead produced the documented version with more confidence attached. Watching produced the truth, including the steps people did not think worth mentioning because they had stopped noticing them."
+  cost="Slower to start, and it required someone's time who did not have any to give. It also occasionally surfaced workarounds that people were not keen to have written down."
+/>
+
+## Execution
+
+The habit was simple: watch the work, write the sequence, read it back, then build. The read-back was the part that mattered — describing someone's own process to them reliably produced "no, not quite", which is the most useful sentence available in requirements gathering.
+
+## Trade-offs
+
+<TradeOffs
+  items={[
+    { gain: 'Bots that survived contact with real inputs', give: 'Slower start, and it consumed time from people who had none' },
+    { gain: 'Exceptions found before build rather than in production', give: 'Some automations turned out not to be worth building, which is a hard result to report' },
+    { gain: 'Learned to observe rather than interview', give: 'It does not scale — you cannot watch everyone' }
+  ]}
+/>
+
+## Outcome
+
+Modest and local: a handful of back-office workflows automated, working reliably enough not to come back. Nothing I would claim a large number for.
+
+## Reflection
+
+I did not recognise at the time that the valuable part of the job was the observation, not the automation. I thought I was a developer who had to do some tedious discovery first. I was doing requirements work and treating it as an obstacle.
+
+That realisation took another few years to arrive properly, but the habit started here — and it is directly the same habit I use now: go and look at what actually happens, because the gap between the process as designed and the process as performed is where the product is.

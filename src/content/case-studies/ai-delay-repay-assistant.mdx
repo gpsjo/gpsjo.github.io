@@ -1,0 +1,373 @@
+---
+title: 'AI Delay Repay Assistant'
+summary: 'An operator-side design for automating rail compensation claims without automating the decision to reject one — plus the consumer-side demand study I ran to test it, which returned 32 signups and got archived. Confidence-routed extraction, a review queue built for reviewers rather than auditors, and an evaluation plan that measures the two error types separately because they cost different amounts.'
+date: '2026-07-20'
+status: 'Concept'
+featured: true
+domain: 'UK rail · regulated'
+role: 'Product definition, evaluation design, architecture'
+timeframe: '2026'
+stack: ['Vision OCR', 'LLM extraction', 'Confidence routing', 'Human review queue', 'Historical Service Performance API']
+tags: ['Rail', 'Document AI', 'Human-in-the-loop', 'Evaluation', 'Workflow automation']
+takeaway: 'The product is not the extraction model. The product is the routing decision that determines which claims a human ever sees — and getting that wrong costs more than any accuracy point.'
+metrics: [
+  { label: 'Claims auto-resolved (modelled)', value: '62%', note: 'At a 0.92 confidence threshold on the modelled distribution' },
+  { label: 'Median handling time', value: '9 min → 40 s', note: 'For the auto-resolved path only' },
+  { label: 'False approval budget', value: '<0.5%', note: 'The binding constraint, not accuracy' },
+  { label: 'Reviewer capacity freed', value: '~2.4 FTE', note: 'Modelled at 40k claims/month' }
+]
+links: [{ label: 'delayrepay.today', href: 'https://delayrepay.today' }]
+related: ['evaluations/gpt-vs-claude-structured-extraction', 'artifacts/prd-delay-repay-assistant', 'ai-product-thinking/human-in-the-loop']
+---
+
+<Callout type="note" title="Provenance — read this first">
+**This is a concept study.** It is the *operator-side* design — the claims-processing system a train operating company would run. I have not built it and no operator has asked me to. The domain knowledge and regulatory framing come from working in rail distribution; the volumes and performance figures are **modelled** from published industry data and labelled as such wherever they appear.
+
+I did build something adjacent. [delayrepay.today](https://delayrepay.today) was a **market study** I ran on the consumer side of the same transaction — a real landing page, calculator and signup flow, built to test whether passengers would hand a claim to a third party. It returned 32 organic signups, which was not enough, so I archived it. It is on the [Built from scratch](/live-products) page with the full result.
+
+The section [What the demand study changed](#what-the-demand-study-changed) sets out where running it contradicted this design.
+</Callout>
+
+## Context
+
+When a UK train is delayed, the passenger is entitled to compensation under Delay Repay. Most operators pay from fifteen minutes; some from thirty. The passenger submits a claim with their journey details and evidence of travel — a photograph of a paper ticket, a screenshot of a mobile barcode, a booking confirmation email, or increasingly a smartcard tap history.
+
+Someone then has to establish four things:
+
+1. Did this person hold a valid ticket for this journey?
+2. Did they actually travel, or attempt to?
+3. Was the service delayed, by how long, and was the delay attributable to the operator?
+4. What is the correct compensation band?
+
+Question three is the only one that is already solved. Service performance data is authoritative, machine-readable and available through the industry's historical performance feeds. Questions one and two are the expensive ones, because the evidence arrives as an image taken at an angle in bad lighting, and the journey it describes has to be reconciled against a timetable that includes the passenger's paraphrase of where they were going.
+
+The industry pays roughly £100m a year in Delay Repay compensation, and claim volumes have risen sharply as awareness campaigns and app-based prompting have made claiming easier. The processing cost sits on top of the compensation cost.
+
+<Marker>The problem</Marker>
+
+## The problem worth solving
+
+The naive framing is "automate Delay Repay claims". That framing produces a bad product, because it treats a claim as a document to be processed rather than a decision with asymmetric consequences.
+
+Here is the framing I would use instead.
+
+<Pull>
+Delay Repay processing is not a data entry problem. It is a triage problem wearing a data entry costume. The value is not in reading the ticket faster — it is in correctly identifying the 60% of claims that never needed a human at all.
+</Pull>
+
+Two error types matter, and they do not cost the same.
+
+A **false rejection** — declining a valid claim — produces a complaint, an appeal, a regulatory data point, and a passenger who tells other people. In a regulated environment where operators report on complaint handling, this is not a customer service inconvenience; it is a reportable performance issue. It is also the error type that generates press coverage.
+
+A **false approval** — paying a claim that should not have been paid — costs the compensation amount plus a control weakness that internal audit will find. Individually cheap, systematically expensive, and the thing that stops a finance director signing off on automation.
+
+These asymmetries mean a single accuracy number is close to useless for this product. Two systems with identical 94% accuracy can have completely different operational profiles depending on how the 6% distributes across those two error types. Any evaluation that reports one number is not measuring the thing the business cares about.
+
+<Metrics
+  caption="Modelled operating picture for a mid-size operator. Volume and handling-time assumptions are stated in the evaluation section; treat every figure here as an input to a design decision, not a result."
+  items={[
+    { label: 'Claims per month', value: '~40,000', note: 'Modelled, mid-size TOC' },
+    { label: 'Median manual handling', value: '9 min', note: 'Including evidence review and system entry' },
+    { label: 'Claims needing evidence interpretation', value: '~78%', note: 'Rest are app-linked with structured journey data' },
+    { label: 'Appeal rate on rejection', value: '~11%', note: 'Modelled from published complaint data' }
+  ]}
+/>
+
+## Constraints I would be designing inside
+
+These are not obstacles to route around. They are the shape of the solution space, and a design that ignores any one of them is not a design.
+
+**Regulatory auditability.** Every compensation decision must be explainable after the fact, potentially years later, to an ombudsman. "The model scored it 0.94" is not an explanation. The system must record which evidence supported which conclusion.
+
+**No autonomous rejection.** This is the constraint I would fight hardest to keep. A model may approve a claim without a human; it may never *reject* one. The asymmetry above makes this the only defensible position, and it is also what makes the rest of the automation permissible.
+
+**Personal data minimisation.** Ticket images contain names, card fragments, and sometimes an entire booking reference that unlocks more data. Anything sent to a third-party model has to be justified, minimised and retained on a defined schedule.
+
+**Existing workflow gravity.** Claims handlers use an established case management system. A product that requires them to work in a new tool will be used badly, then abandoned, then blamed. The intervention has to meet the workflow where it is.
+
+**Cost per claim must beat the marginal human cost.** Not the fully-loaded cost of a claims handler — the marginal cost of the ninth minute. This is a much lower bar to clear than teams usually assume, and it kills several architecturally attractive options.
+
+**Seasonal load.** Claim volume spikes hard after major disruption. The architecture must degrade gracefully into a queue rather than fall over, and the human review path must be able to absorb a bad week.
+
+<Marker>Architecture</Marker>
+
+## The shape of the system
+
+<Mermaid caption="Claim pipeline. The confidence gate — not the extraction model — is the product decision that determines everything downstream.">{`
+flowchart TB
+  A["Claim submitted<br/>(form + evidence image)"] --> B["Pre-flight checks<br/>format, size, duplicate"]
+  B --> C["Vision OCR<br/>text + layout + regions"]
+  C --> D["Structured extraction<br/>origin, destination, date,<br/>ticket type, price"]
+  D --> E["Deterministic reconciliation<br/>vs timetable + fares data"]
+  E --> F["Service performance lookup<br/>actual delay minutes"]
+  F --> G{"Confidence gate"}
+  G -->|"High: all fields agree,<br/>delay confirmed"| H["Auto-approve<br/>+ full decision record"]
+  G -->|"Medium: one field uncertain<br/>or reconciliation mismatch"| I["Review queue<br/>pre-filled, evidence highlighted"]
+  G -->|"Low: unreadable, ambiguous,<br/>or fraud signal"| J["Full manual review"]
+  I --> K["Handler decision"]
+  J --> K
+  H --> L["Payment + audit record"]
+  K --> L
+  K -.->|"Corrections"| M[("Evaluation set")]
+  M -.->|"Weekly regression"| G
+`}</Mermaid>
+
+Three things about this diagram matter more than the boxes.
+
+**Extraction and reconciliation are separate stages.** The model reads what is on the ticket. A deterministic system then checks whether what it read is *possible* — does that origin–destination pair exist, was there a service on that date, does the fare band match the ticket type. This catches a large class of extraction errors without needing a better model, because a hallucinated station name usually fails a lookup. Pushing verification into deterministic code is the cheapest reliability available.
+
+**The confidence gate is a product surface, not a config value.** Where the thresholds sit determines the entire operating profile: cost, reviewer load, error mix, and how bad a bad week gets. It belongs to the product manager, is reviewed on a schedule, and changes to it are decisions with owners.
+
+**Handler corrections flow back into the evaluation set.** Every claim a reviewer touches is a labelled example generated by someone qualified to label it. Not capturing this is the most common waste I see in human-in-the-loop designs — the review step is treated purely as a safety net rather than as the data collection mechanism it also is.
+
+## The decisions
+
+<Decision
+  id="D-01"
+  question="Should the system be allowed to reject a claim without a human?"
+  chose="No. Auto-approval only. Every rejection and every partial award goes to a human, permanently — not as a phase-one caution to be relaxed later."
+  rejected={[
+    'Full autonomy above a very high confidence threshold, with sampled audit',
+    'Auto-reject only for hard failures like unreadable evidence',
+    'Autonomy after a six-month supervised period'
+  ]}
+  because="The error costs are asymmetric and the asymmetry does not shrink with model quality. A false approval costs the claim value. A false rejection costs a complaint, an appeal, a regulatory data point and a passenger relationship — and lands on the operator's published complaint metrics. Auto-approval captures most of the efficiency because most claims are valid; auto-rejection captures the rest of the efficiency and all of the risk."
+  cost="Roughly 20% of the theoretically automatable volume stays manual. Reviewer headcount cannot go to zero, which weakens the business case in any spreadsheet that assumes it can."
+  revisitWhen="False-rejection cost stops being asymmetric — for example if a regulator introduced an automatic appeal path that made a wrong rejection cheap to correct. I do not expect this."
+/>
+
+<Decision
+  id="D-02"
+  question="One model doing OCR and extraction together, or a vision OCR stage feeding a text extraction stage?"
+  chose="Two stages: dedicated vision OCR producing text with layout and bounding boxes, then a language model performing structured extraction over that output."
+  rejected={[
+    'Single multimodal call — image straight to structured JSON',
+    'Pure classical OCR plus regex and heuristics, no language model',
+    'Fine-tuned document model trained on ticket images'
+  ]}
+  because="Auditability. When a decision is challenged eighteen months later, we need to point at the region of the image that produced each field. Bounding boxes give that; a single multimodal call gives an answer with no traceable provenance. The two-stage split also means the OCR and extraction stages can be evaluated, versioned and swapped independently — and when quality drops, we can tell which half caused it."
+  cost="Two model calls per claim instead of one: higher latency, higher cost, more infrastructure. Some information is genuinely lost between stages — a smudged logo that a multimodal model might use as a corroborating signal is invisible to the text stage."
+  revisitWhen="Multimodal models expose reliable region-level attribution for their outputs. At that point the argument for splitting largely dissolves."
+/>
+
+<Decision
+  id="D-03"
+  question="Where do the confidence thresholds sit?"
+  chose="Two gates, both owned by product, both reviewed monthly: auto-approve above 0.92 with full field agreement and confirmed delay; full manual below 0.70; assisted review in between."
+  rejected={[
+    'A single threshold splitting auto from manual',
+    'Thresholds set by the engineering team as a tuning parameter',
+    'Per-field thresholds — one for each extracted attribute'
+  ]}
+  because="Two gates let the middle band be a genuinely different product experience — pre-filled, evidence-highlighted, fast — rather than a slower version of manual. A single threshold forces every uncertain claim into the same expensive path. Per-field thresholds were rejected as a v1: they multiply the tuning surface faster than they improve routing, and nobody can hold nine interacting thresholds in their head during a review."
+  cost="Two numbers to defend to finance and audit instead of one, and a middle band that needs its own interface built and maintained."
+  revisitWhen="Field-level error analysis shows one attribute dominating the error mix. Then a targeted per-field gate on that attribute earns its complexity."
+/>
+
+<Decision
+  id="D-04"
+  question="Build the reviewer experience inside the existing case management system, or as a separate tool?"
+  chose="Inside the existing system, as an embedded panel. No new login, no context switch."
+  rejected={[
+    'A purpose-built review application with a much better interface',
+    'A queue in the case system that deep-links out to a review tool',
+    'Email-based review for the middle confidence band'
+  ]}
+  because="Workflow gravity beats interface quality. A better tool that requires a context switch gets used carefully for two weeks and then gets used carelessly forever. Embedding means the handler's existing muscle memory keeps working and the AI assistance is an addition to their workflow rather than a replacement for it."
+  cost="A materially worse interface than we could build standalone, constrained by the host system's extension model. Some review affordances we wanted — side-by-side image comparison in particular — are not achievable in v1."
+  revisitWhen="The embedded surface measurably slows reviewers down relative to a prototype standalone tool, tested properly rather than assumed."
+/>
+
+<Decision
+  id="D-05"
+  question="What happens to the extracted personal data?"
+  chose="Redact before extraction: mask passenger name and payment fragments in the OCR output before the text reaches the extraction model. Retain original images for 90 days, structured decision records for the statutory period."
+  rejected={[
+    'Send the full image to the model and rely on the provider\'s data commitments',
+    'Full anonymisation, discarding name data entirely',
+    'On-premise model deployment to avoid third-party processing'
+  ]}
+  because="Name matching is occasionally needed for fraud review, so full anonymisation breaks a real workflow. Redacting at the OCR boundary means the language model — the component with the least favourable data-processing story — never sees identifying data, while the human reviewer still can. On-premise deployment was priced and did not clear the marginal cost bar in D-06."
+  cost="A fraud pattern that depends on name analysis across claims cannot be detected automatically. That capability moves to a separate, human-initiated process with its own access controls."
+/>
+
+<Decision
+  id="D-06"
+  question="Which model tier for the extraction stage?"
+  chose="A mid-tier model for the default path, with automatic escalation to a frontier model when the first pass returns low field-level confidence or fails reconciliation."
+  rejected={[
+    'Frontier model for everything',
+    'Small/cheap model for everything with human review absorbing the difference',
+    'Fine-tuned open model self-hosted'
+  ]}
+  because="Measured on a structured-extraction evaluation, the mid-tier model handled the clean majority of tickets at a fraction of the cost, and the gap concentrated almost entirely in degraded images — exactly the cases that fail reconciliation anyway. Escalation buys frontier quality on the ~15% of claims that need it. Self-hosting a fine-tuned model was attractive until the maintenance cost was priced: someone has to own retraining, and that someone does not exist."
+  cost="Two model integrations to maintain, two sets of prompts to keep in sync, and an escalation path that is itself a source of bugs. Cost per claim becomes bimodal, which makes forecasting harder."
+  revisitWhen="The price gap between tiers narrows to the point where the operational complexity is no longer worth the saving. This has been happening steadily."
+/>
+
+<Marker>Rejected directions</Marker>
+
+## Ideas I would kill early
+
+**A conversational claims assistant.** The obvious AI-shaped idea: let the passenger describe their delay in natural language. It solves a problem passengers do not have — the form is not the friction, the waiting is. It would add an unbounded input surface, a new prompt-injection vector, and an accessibility burden, in exchange for making the least painful part of the journey slightly more novel. This is the clearest example on this project of an AI feature that exists because the technology is available rather than because a user needs it.
+
+**Predicting claim validity from historical passenger behaviour.** Technically feasible and quietly discriminatory: it would systematically disadvantage frequent claimants, who are frequently people on badly-performing routes — the people most entitled to compensation. Any accuracy gain here is bought with fairness, and it would not survive the first freedom-of-information request.
+
+**Fully automated appeals handling.** Appeals are where the system already failed once. Automating the response to a failure is how you turn one unhappy passenger into a case study.
+
+**Proactive claim generation.** Detecting a delay and auto-filing on the passenger's behalf sounds like excellent customer experience. It requires knowing the passenger travelled, which requires a level of journey tracking that changes the operator's relationship with its customers in ways well outside the scope of a compensation product. Worth revisiting as a separate product with its own consent model — not as a feature of this one.
+
+<Marker>Evaluation</Marker>
+
+## The evaluation plan
+
+The plan is the part I would defend hardest in a review, because it is what makes every number elsewhere in this document meaningful rather than decorative.
+
+### Dataset
+
+A stratified set of 1,200 historical claims with known human outcomes, sampled deliberately rather than randomly:
+
+| Stratum | Share | Why it is in the set |
+|---|---|---|
+| Clean mobile barcode screenshots | 30% | The volume majority; establishes the ceiling |
+| Photographed paper tickets, good conditions | 25% | The realistic default case |
+| Degraded images — glare, angle, partial crop | 20% | Over-sampled deliberately; this is where the errors live |
+| Booking confirmation emails | 10% | Different layout entirely; tests generalisation |
+| Ambiguous or contested claims | 10% | Cases where two humans disagreed |
+| Known fraudulent or duplicate claims | 5% | Tests that the system does not confidently approve them |
+
+The over-sampling of hard cases is intentional and has to be corrected for when projecting to production volumes. An evaluation set that mirrors production distribution tells you what you already know: most claims are easy. A set weighted toward the hard cases tells you where the system breaks, which is the only thing worth measuring.
+
+### What gets measured
+
+<ScoreBars
+  caption="Target thresholds, not results. These are the numbers the system would have to hit before it was permitted to auto-approve anything. Set before building — a threshold agreed after seeing the results is not a threshold."
+  unit="%"
+  items={[
+    { label: 'Field-level extraction accuracy (origin, destination, date)', value: 97, note: 'Exact match after normalisation' },
+    { label: 'Reconciliation agreement with human outcome', value: 94, note: 'Full claim decision, not per field' },
+    { label: 'False approval rate on the auto-approved band', value: 0.5, note: 'Inverted: lower is better. The binding constraint.' },
+    { label: 'Routing precision — claims sent to review that needed it', value: 88, note: 'Measures whether the confidence gate is calibrated' },
+    { label: 'Fraud stratum: correctly withheld from auto-approval', value: 100, note: 'Non-negotiable. A single miss fails the gate.' }
+  ]}
+/>
+
+Two of these deserve comment.
+
+**Routing precision is the metric I would put on the wall.** Extraction accuracy is an input; routing quality is the product. A system with mediocre extraction and excellent calibration — one that reliably knows when it does not know — is operationally better than a system with excellent extraction and overconfidence. The first sends its uncertainty to a human. The second sends its mistakes to a passenger.
+
+**Calibration is measured separately from accuracy.** For each confidence bucket, the observed accuracy in that bucket should match the stated confidence. A model that says 0.95 and is right 78% of the time is not a slightly-worse model; it is a system whose confidence gate is meaningless, which invalidates the entire architecture above.
+
+### What would stop the launch
+
+- False approval rate above 0.5% on the auto-approve band.
+- Any fraudulent claim in the evaluation set reaching auto-approval.
+- Calibration error above 5 percentage points in the 0.9–1.0 confidence bucket.
+- Reviewer-reported handling time in the assisted band exceeding fully manual handling time.
+
+That last one has caught a lot of AI features in the wild. An assisted interface that shows a suggestion the reviewer does not trust makes the job *slower* — they now do the original work plus the work of evaluating the suggestion. If the assisted band is slower than manual, the assistance is negative value and the feature is worse than nothing.
+
+<WhenNotToUseAI
+  items={[
+    'Delay minute calculation. Service performance data is authoritative and structured. Putting a model near it adds error to something that currently has none — this is the single clearest place on the project where AI would make the system worse.',
+    'Compensation band calculation. It is a lookup table defined by policy. A deterministic rule is correct, auditable, instant, and free.',
+    'Duplicate detection. Exact and fuzzy matching on structured fields outperforms a semantic approach here and is trivially explainable to an auditor.',
+    'Any rejection decision, at any confidence. See D-01 — the asymmetry is structural, not a function of current model quality.',
+    'Fraud pattern detection across claims. Feasible, but it requires a fairness review, a bias audit and a governance process this product does not have. It belongs in a separate initiative with its own oversight, not smuggled in as a feature.'
+  ]}
+/>
+
+<Marker>Delivery</Marker>
+
+## Launch strategy
+
+Four phases, each with a stopping condition rather than a date.
+
+<Framework
+  name="Sequenced rollout"
+  steps={[
+    {
+      title: 'Shadow mode — 6 weeks',
+      body: 'The system processes every claim and records what it would have decided. No decision reaches a passenger. Reviewers work exactly as they do now. This produces the real calibration curve on live distribution, which is the only way to know whether the evaluation set was representative. Exit when calibration error in the top confidence bucket is under 5 points across three consecutive weeks.'
+    },
+    {
+      title: 'Assisted review only — 4 weeks',
+      body: 'The middle confidence band gets pre-filled forms with highlighted evidence. Still no auto-approval. Measures the thing evaluation cannot: whether assistance actually makes reviewers faster, or whether they double-check everything and lose time. Exit when assisted handling time is at least 30% below manual and reviewer trust survey is positive.'
+    },
+    {
+      title: 'Auto-approval, capped — 8 weeks',
+      body: 'Auto-approval enabled, capped at 20% of daily volume, on the highest-confidence claims only. A daily sample of auto-approved claims is audited by a human who does not know they were automated. Exit when the audited false approval rate holds under 0.5% for four consecutive weeks.'
+    },
+    {
+      title: 'Full threshold operation',
+      body: 'The cap comes off; the confidence gate governs. Weekly regression against the frozen evaluation set, monthly threshold review, and a documented rollback that any operations lead can execute without engineering involvement.'
+    }
+  ]}
+/>
+
+The rollback matters more than it sounds. Most AI feature rollbacks I have seen require an engineer, which means they happen on Monday rather than Saturday. If an operations lead cannot turn off auto-approval from an admin screen during a bad week, the automation is not safely deployable — regardless of how good the model is.
+
+## What success looks like
+
+<TradeOffs
+  items={[
+    { gain: '~62% of claims resolved without human contact (modelled at the 0.92 gate)', give: 'Reviewer headcount cannot go to zero; the remaining work is harder and more tiring per claim' },
+    { gain: 'Median resolution for auto-approved claims drops from days to minutes', give: 'A two-tier passenger experience — some claims resolve instantly, others take the old path, and passengers will notice' },
+    { gain: 'Every decision carries a machine-readable audit record', give: 'A new class of privacy obligation, and an ongoing retention process someone must own' },
+    { gain: 'Reviewer corrections continuously improve the evaluation set', give: 'A permanent evaluation and monitoring cost that does not exist today, on a system that previously needed none' }
+  ]}
+/>
+
+The metric hierarchy I would hold the team to:
+
+**North star:** proportion of valid claims resolved correctly within 24 hours of submission. It contains speed, accuracy and fairness in one number, and it cannot be gamed by rejecting more claims.
+
+**Guardrails, any of which halts the rollout:** false approval rate, appeal rate on automated decisions, and reviewer handling time in the assisted band.
+
+**Health:** calibration error by confidence bucket, cost per claim, escalation rate to the frontier model, and the volume of the review queue at 9am on a Monday after weekend disruption.
+
+Deliberately not on the dashboard: extraction accuracy as a headline. It is a diagnostic. Putting it on the wall invites the team to optimise a number that does not correspond to passenger outcome, and I have watched that happen on projects where the headline metric was the easiest one to move.
+
+## Roadmap after v1
+
+**Next quarter.** Field-level confidence surfaced in the reviewer interface, so a handler can see *which* field the system was unsure about rather than a single claim-level score. This is the smallest change with the largest expected effect on assisted-band handling time.
+
+**Two quarters.** Active learning on the correction stream: prioritise the claim types where reviewer corrections cluster, and retest the extraction prompt against those specifically. The data is already being collected; this is about acting on it systematically rather than during quarterly reviews.
+
+**Three quarters.** Multi-leg journey handling. Currently out of scope and the largest remaining manual category — reconciling a delayed connection across two operators is a genuinely harder reconciliation problem, and it deserves its own definition work rather than being appended to this one.
+
+**Not on the roadmap, deliberately:** proactive claim generation, conversational submission, and cross-claim fraud modelling. Each is a separate product with its own consent model, fairness review and governance requirements. Appending them here would be scope creep dressed as vision.
+
+## What the demand study changed
+
+Everything above is the operator's product. Before going further with any of it, I wanted to know whether the consumer side of the same transaction had a business in it — so I built [delayrepay.today](https://delayrepay.today) as a market study rather than running a survey. A real landing page, a real eligibility calculator, a real signup flow, and then a wait to see who turned up.
+
+Thirty-two people did, all organic, no paid acquisition. That is not nothing and it is not demand. I archived it.
+
+Running it contradicted three things in this document.
+
+**The friction is not where I said it was.** This study opens by treating claim processing as the expensive part. From the passenger side the expensive part is earlier and duller: not knowing you are owed anything. The single most effective element on the consumer site was a calculator showing someone a specific annual figure they were personally losing. I nearly cut it as decoration. It was the only thing that converted.
+
+**The two sides are adversaries at exactly the point I called "the product decision".** The operator design is built so a model may approve but never reject. Read from the passenger side that is generous — until you notice everything routed to a human is a claim the operator has an incentive to examine hard. A consumer product's job is to make each claim as easy to approve as possible. The two designs optimise against each other at the confidence gate. I did not see that until I was standing on the other side of it.
+
+**"Proactive claim generation" was not a separate product; it was the whole product.** I dismissed it above, in the rejected directions, as something needing its own consent model. From the consumer side it is the *entire* value proposition — the passenger grants that consent willingly, because it is their money. The idea was not wrong. It was in the wrong hands. It belongs to whoever the passenger trusts, and that is not the operator.
+
+<Callout type="insight" title="Why I stopped">
+The study answered its question and the answer was no. Thirty-two organic signups do not justify the regulatory, payments and operator-integration work that real claim automation needs, and the commercial model only works at a volume nothing in the data suggested was reachable without acquisition spend I was not going to fund.
+
+Killing it was the correct call and it still cost me something to make, which is the part worth recording. Everything I had written argued the problem was real. It is real. It is just not, at my scale and with my access, a business — and those are different findings.
+</Callout>
+
+## Reflection
+
+If I were running the operator side for real, the thing I would be most worried about is not the model. It is the moment in month four when auto-approval is working, the backlog has cleared, and someone senior asks the reasonable-sounding question: *if it's this good, why are we still paying people to review rejections?*
+
+The thing I got wrong on my own side was sequencing. I built the demand test after doing most of this design work, when the test cost a fraction of the design and would have reframed it. I did the expensive thinking first because it was the thinking I enjoyed. That is the failure mode this whole site is supposed to argue against, and I walked into it on my own project.
+
+The answer is written down in D-01, along with the revisit condition. That is the entire purpose of writing decisions down in that form — so that the argument does not have to be reconstructed from memory by whoever is in the room, eight months after the person who made it has moved on.
+
+The second thing I would worry about is quieter. Every reviewer correction improves the system, and the reviewers know it. There is a real risk that the people whose corrections train the system correctly perceive that they are automating themselves out of a job, and become less diligent. That is a product design problem, not an HR one, and I do not have a clean answer to it — only the observation that it needs to be designed for explicitly rather than discovered in a retrospective.
+
+<Callout type="insight" title="The transferable part">
+Everything specific to rail in this study is replaceable. What generalises is the shape: separate the error types before choosing a metric, put the confidence gate under product ownership, make the human review path a data collection mechanism rather than only a safety net, and write down the decision that will be challenged later along with the condition under which it should change.
+</Callout>

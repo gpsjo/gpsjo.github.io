@@ -1,0 +1,15 @@
+{
+  "//": "Kept for editor tooling that expects it. The main tsconfig.json already covers scripts/ and vite.config.ts, so this is not referenced by the build.",
+  "compilerOptions": {
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["scripts/**/*"]
+}

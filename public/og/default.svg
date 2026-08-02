@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0v28" fill="none" stroke="#1c1c20" stroke-width="1" />
+    </pattern>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b0b0d" stop-opacity="0" />
+      <stop offset="100%" stop-color="#0b0b0d" stop-opacity="1" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="#0b0b0d" />
+  <rect width="1200" height="630" fill="url(#grid)" />
+  <rect width="1200" height="630" fill="url(#fade)" />
+
+  <g font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="80" y="150" fill="#7a7a85" font-size="20" font-weight="600" letter-spacing="3">
+      ENGINEER → PRODUCT DEFINITION → AI PRODUCT STRATEGY
+    </text>
+
+    <text x="80" y="270" fill="#f2f4f7" font-size="62" font-weight="600" letter-spacing="-2.2">
+      Gurpreet Singh
+    </text>
+
+    <text x="80" y="352" fill="#b6bac1" font-size="34" font-weight="400" letter-spacing="-0.8">
+      Case studies, model evaluations and research
+    </text>
+    <text x="80" y="400" fill="#b6bac1" font-size="34" font-weight="400" letter-spacing="-0.8">
+      from building AI-first products.
+    </text>
+
+    <text x="80" y="540" fill="#7a7a85" font-size="22" font-weight="500" letter-spacing="0.5">
+      gpsjo.github.io
+    </text>
+  </g>
+
+  <rect x="80" y="440" width="72" height="3" fill="#3a3a42" />
+</svg>

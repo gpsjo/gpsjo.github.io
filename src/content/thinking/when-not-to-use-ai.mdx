@@ -1,0 +1,86 @@
+---
+title: 'When not to use AI'
+summary: 'A decision procedure for the question most AI roadmaps never ask. Six conditions under which adding a model makes a system measurably worse, and the two questions that catch most of them.'
+date: '2026-07-15'
+status: 'Shipped'
+order: 2
+featured: true
+tags: ['AI product strategy', 'Decision making', 'Framework']
+takeaway: 'The strongest signal of AI fluency is not knowing what models can do. It is being able to say, quickly and with reasons, where they should not go.'
+related: ['ai-product-thinking/ai-product-strategy', 'ai-product-thinking/model-evaluation']
+---
+
+## Explanation
+
+Most guidance on AI product work is about capability — what models can do, and how to get more out of them. The harder and rarer skill is the inverse: recognising, before the build, that a model will make a particular part of a system worse.
+
+This is not conservatism. Every deployment I have looked at closely contains at least one component where a deterministic approach is strictly better — faster, cheaper, exactly correct, and explainable — and where a model was used anyway because the project was an "AI project" and using a model felt like the point.
+
+<Pull>
+The cost of putting a model where a lookup table belongs is not the API bill. It is that you have introduced a failure mode into a component that previously had none, and you now have to monitor it forever.
+</Pull>
+
+## Framework
+
+<Framework
+  name="The six conditions"
+  steps={[
+    {
+      title: '1. There is an authoritative source',
+      body: 'If the answer exists in a system of record — a timetable, a price list, a policy table, a decoded barcode — read it. A model asked to produce a value that could have been looked up is a random number generator with good manners. This is the single most common misuse I see.'
+    },
+    {
+      title: '2. The rule is stable and expressible',
+      body: 'Compensation bands, tax brackets, eligibility criteria. If a competent person can write the rule down in under a page, write it down. Rules are instant, free, auditable, and cannot be wrong in a novel way after a provider update.'
+    },
+    {
+      title: '3. The error is asymmetric and the expensive direction is unbounded',
+      body: 'Where one error type costs far more than the other and the model cannot reliably distinguish them, bound the automation to the cheap direction. Auto-approve, never auto-reject. Recommend, never decide. This single move makes most stalled AI features deployable.'
+    },
+    {
+      title: '4. You cannot construct a ground truth',
+      body: 'If you cannot say what a correct output looks like, you cannot evaluate, cannot detect regression, and cannot tell improvement from drift. You do not have a product; you have a demo with a subscription attached.'
+    },
+    {
+      title: '5. The output must be identical across runs',
+      body: 'Regulatory reporting, financial calculation, anything two parties must independently reproduce. Temperature 0 reduces variance; it does not guarantee determinism, and "usually the same" fails an audit.'
+    },
+    {
+      title: '6. The interpretive work is the human’s actual job',
+      body: 'Automating the part of someone’s work where their judgement lives does not save time — it relocates the effort into evaluating a suggestion they cannot fully check, which is slower and less accurate than doing it themselves. This is why so many assisted-review features measure as negative value.'
+    }
+  ]}
+/>
+
+## The two questions that catch most of it
+
+Before any AI component, I ask two things.
+
+**"What is the authoritative source for this value, and why are we not reading it?"** There is usually an answer — the source is slow, or badly formatted, or behind a team who will not prioritise access. Those are integration problems, and solving an integration problem with a language model produces a system that is wrong occasionally and untraceable always.
+
+**"If this is wrong, who finds out, and when?"** If the answer is "the user, immediately, and they can correct it", the risk is low and you should move fast. If it is "nobody, until an audit in eighteen months", you are not building a product feature, you are building a liability, and it needs the governance to match.
+
+## Examples
+
+**Correctly avoided.** A rail compensation pipeline where delay minutes come from an authoritative performance feed. Every instinct on the project pushed toward "let the model handle the whole claim end to end". Delay calculation is the one part with a guaranteed-correct source; putting a model near it would have added error to the only component that had none.
+
+**Correctly used.** The same pipeline's extraction stage. Reading a photographed ticket at an angle in bad light is genuinely unstructured, has no authoritative source, and has constructible ground truth — a human can label what the ticket says. Every condition points the other way.
+
+**Incorrectly used, widely.** Sentiment scoring on structured survey data. The survey already has a rating field. Running the free-text comment through a model to derive a sentiment the respondent explicitly stated is a decision to trust an inference over a statement.
+
+## Trade-offs
+
+<TradeOffs
+  items={[
+    { gain: 'Deterministic components cannot regress after a provider update', give: 'Rules need maintaining when policy changes — an ongoing, visible cost rather than a hidden one' },
+    { gain: 'Bounding automation to the cheap error direction makes governance sign-off achievable', give: 'You capture less of the theoretical efficiency, and the business case is weaker on paper' },
+    { gain: 'Refusing to build without ground truth prevents unfalsifiable features', give: 'Some genuinely valuable ideas get delayed while a dataset is constructed' },
+    { gain: 'Reading the authoritative source is exactly correct', give: 'Integration work is unglamorous and rarely gets roadmap priority' }
+  ]}
+/>
+
+## When not to apply this framework
+
+Exploration. During discovery, using a model to survey an option space, draft a first pass, or find the edge cases you missed is exactly right — the output is not going into production, the cost of a wrong answer is a discarded paragraph, and breadth is the whole point.
+
+The framework applies at the boundary where something ships to a user. Applying it during exploration is how teams talk themselves out of learning anything.

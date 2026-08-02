@@ -1,0 +1,143 @@
+---
+title: 'Product Philosophy'
+summary: 'How I decide what to build, what to kill, and when a probabilistic system is the wrong answer.'
+date: '2026-08-02'
+---
+
+## Where I have seen delivery go wrong
+
+Almost never because the team could not build it.
+
+The failures I have watched up close divide into two kinds. The first is a problem framed at the wrong altitude: the team solves the symptom the user described instead of the condition that produced it, and the user comes back with the same complaint in different words. The second is a problem that was real, correctly framed, and solved into a workflow that could not absorb it — technically shipped, operationally rejected.
+
+The second one looks like failure while it is happening. The first looks like progress right up until launch.
+
+<Callout type="insight" title="The pattern underneath">
+Both are definition failures, not delivery failures. Which is why most of my time goes on the sentence that describes the problem, and why I am wary of a roadmap where the problem statements are shorter than the solution descriptions.
+</Callout>
+
+## Buying decisions in a regulated market
+
+Rail distribution is not a market where the best product wins by being best. The buyer is rarely the user, and the buyer is optimising for defensibility as much as for outcome. A product that is meaningfully better but introduces a failure mode nobody can explain to a regulator will lose to the incumbent that is worse and boring.
+
+That is not irrational, and it changes what a requirement has to contain. The question is not "is this better". It is: *what does this operator have to stop doing, who has to agree, and what happens to them if we are wrong?*
+
+## What AI changes about specification
+
+This is the part I am actively working out rather than reporting on. My day job is deterministic software. What follows is reasoning from self-directed work, not from having shipped an AI product at scale.
+
+Deterministic software has a specification. If the output does not match, it is a defect, and defects have a clear owner.
+
+Probabilistic software has a distribution. The output can be wrong and the system can be working correctly. That single change collapses several things that have historically stayed separate.
+
+<Framework
+  name="What changes"
+  steps={[
+    {
+      title: 'Acceptance criteria become statistical',
+      body: '"The system extracts the fare condition" becomes "the system extracts it with an agreed accuracy threshold on a held-out set, and flags the remainder for review". Whoever writes the requirement now needs an opinion about the threshold, which means an opinion about the cost of each error type.'
+    },
+    {
+      title: 'Quality assurance becomes an ongoing product surface, not a gate',
+      body: 'A model that passes evaluation in March can degrade in June because the provider updated it or the input distribution drifted. Evaluation is not a phase; it is a permanent part of the product with its own roadmap and its own cost line.'
+    },
+    {
+      title: 'The unit economics stop being fixed',
+      body: 'Every request costs money and the cost varies with input length. A feature that is profitable for a light user can be loss-making for a heavy one. Pricing and architecture become the same conversation.'
+    },
+    {
+      title: 'Trust becomes the adoption bottleneck, not capability',
+      body: 'Users abandon accurate AI features constantly. The first confidently wrong answer costs more trust than fifty correct ones earn. Recovery design matters more than average accuracy.'
+    },
+    {
+      title: 'The failure mode is confident, not obvious',
+      body: 'Traditional software fails loudly. Models fail fluently. This inverts the design problem: the interface has to communicate uncertainty that the system does not naturally express.'
+    }
+  ]}
+/>
+
+None of this makes existing product skill obsolete. It makes one specific skill — reasoning about measurement — go from useful to load-bearing.
+
+## What the engineering years gave me
+
+Three and a half years writing production code on the same platform I now specify for — and for the Swiss distributors I now write requirements for. Three habits came out of it.
+
+I can estimate the shape of a cost before asking. Not the number of days — the *shape*. Whether a request is a new field or a new data model, whether it touches the integration boundary, whether the hard part is the feature or the migration. That means I can drop things in refinement rather than in sprint three.
+
+I know which questions are cheap. "Can we log this?" is usually free. "Can we backfill this?" is usually not. Knowing the difference means I spend credibility where it is needed.
+
+And I am not put off by "it's complicated". Sometimes it genuinely is. Sometimes it means the person has not thought about it yet. Asking one level down is not aggression; it is the job.
+
+<Pull>
+The useful thing engineering gave me was not technical knowledge. It was being able to tell a hard problem from an unexamined one.
+</Pull>
+
+## Decision-making principles
+
+**Write the decision down before you make it.** The act of writing "we are choosing X over Y because Z, and we will revisit if W" exposes reasoning that survives contact with a whiteboard but not with a sentence. A surprising number of decisions do not survive being written down. Those were the bad ones.
+
+**Name the trade-off explicitly or you have not made a decision.** A choice with no cost is not a choice; it is a preference nobody has interrogated. If I cannot articulate what we are giving up, I have not understood the option space.
+
+**Set the revisit condition at the same time as the decision.** Otherwise the decision either calcifies into policy or gets relitigated every time someone new joins. "We will revisit this if volume exceeds X" is worth more than another hour of debate.
+
+**Reversibility determines rigour.** A door you can walk back through deserves a fast decision and a real experiment. A door you cannot deserves a memo, a dissenting reviewer and a night's sleep. Applying the same process to both makes an organisation simultaneously too slow and too reckless.
+
+**Be specific about who disagreed.** A decision everyone agreed with either had an obvious answer or a room that was not being honest. Better to record the objection than to pretend at consensus.
+
+## Working principles
+
+**The specification is where market knowledge lives or dies.** In rail, national rules and operational scenarios differ enough that an undocumented answer is a defect waiting for a second team to build against a different one.
+
+**Ambiguity compounds.** A vague acceptance criterion costs a conversation at refinement, an assumption at build, a defect at UAT, and a workaround in production. Precision at the start is the cheapest thing available. The year I held both Product Owner and Scrum Master, I got to watch that compounding happen to me personally, which is a more persuasive teacher than any framework.
+
+**Prototype to argue, not to impress.** The fastest way to end a circular stakeholder debate is a clickable thing that makes the disagreement concrete. It does not need to be good. It needs to make someone say "no, not like that".
+
+**Protect the people who say the inconvenient thing.** The tester who found the edge case nobody wanted, the engineer who said the estimate was wrong. If those people learn to stay quiet, you lose your early warning system.
+
+## Building principles
+
+**Ship the thin slice through the whole system before making any part good.** An end-to-end path, however ugly, tells you where the real integration pain is. A beautifully built component tells you nothing about whether the shape is right.
+
+**Instrument before you launch, not after.** Retrofitting measurement means arguing about what the data means for the first month. Deciding the metric definition before launch means the first week of data is usable.
+
+**Build the review path before the automation.** In any AI feature, the human review workflow is not a fallback added later — it is the thing that makes shipping the automation permissible at all. Design it first and the automation becomes an optimisation. Design it last and you have a compliance problem wearing a product costume.
+
+**Make the failure state a designed state.** Most teams design the happy path and let the error case be whatever falls out. For probabilistic systems this is negligence: the error case is not an edge, it is a percentage of every user's experience.
+
+## On facilitating without authority
+
+For a year I ran ceremonies for a team that did not report to me, which is the only real training in influence there is.
+
+**Give people the reasoning, not the conclusion.** A team that knows why will make the right call in the situation nobody anticipated. A team that only knows what will escalate.
+
+**Absorb ambiguity, do not transmit it.** The job is to take a contradictory set of stakeholder demands and hand the team something coherent. Forwarding the contradiction is not transparency.
+
+**Say the number nobody wants, early.** The honest estimate is unwelcome once if you give it early, and permanently if you give it late.
+
+## Things I believe
+
+- Most "prioritisation problems" are unarticulated strategy problems. When everything is P1, nobody has said what the company is *not* doing.
+- The best discovery artefact is a sentence a stakeholder can disagree with. Vague artefacts generate agreement, which feels like progress.
+- A roadmap with dates and no confidence intervals is a work of fiction everyone has agreed to treat as a plan.
+- Enterprise users are more demanding than consumers and have less choice, which produces resignation rather than churn — a harder signal to read.
+- If you cannot explain why a metric moved, you do not have a metric. You have a number.
+- Adding AI to a broken workflow produces a faster broken workflow.
+- "We'll figure out the edge cases later" is where a large share of delivery overrun comes from.
+
+## Mistakes I have made
+
+**Mistaking stakeholder volume for user pain.** The two are uncorrelated and sometimes inversely correlated — the users with the worst experience often have the least access to the people building the product.
+
+**Writing requirements that describe a solution.** "Add a field for X" forecloses every better option. Describing what the operator needs to accomplish, in what time, under what conditions, leaves the design space open and makes the constraint testable.
+
+**Not instrumenting before changing a process.** I changed how refinement worked without baselining defect origin first, so I have strong qualitative evidence and weaker numbers than I would like.
+
+**Keeping a useful tool to myself.** The alerting tool I built as an engineer, and the market knowledge I held as a PO. Both were valuable and both were invisible until written down and handed over.
+
+## What I am still working out
+
+Where the honest line sits between "AI-assisted" and "AI-generated" in product work. I use models daily in specification drafting and have not settled on how to disclose that usefully rather than performatively.
+
+Whether evaluation rigour scales down. Writing a rubric, building a dataset and scoring against it works for a considered decision. I do not have a good answer for the many small model choices a team makes in a quarter without stopping to measure anything.
+
+How much of what I have learned in rail is domain-specific. Regulated, multi-market, safety-relevant distribution has strong opinions about process. I am not yet sure which of my habits are principles and which are just the shape of this industry.

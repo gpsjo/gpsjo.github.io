@@ -1,0 +1,96 @@
+---
+title: 'Can a model write better acceptance criteria than I can?'
+summary: 'Twelve user stories, three conditions, one blind review by two engineers. The model won on coverage and lost on the thing that causes defects.'
+date: '2026-07-26'
+status: 'Speculative'
+verdict: 'Partially confirmed'
+hypothesis: 'A model given a user story will produce acceptance criteria with better edge-case coverage than a human writing under normal time pressure.'
+tags: ['Experiment', 'Requirements engineering', 'Agile', 'Evaluation']
+takeaway: 'The model found 40% more edge cases and got the priority order wrong every time. Coverage is cheap; knowing which three of the twenty edge cases matter is the job.'
+related: ['evaluations/prd-generation-rubric', 'ai-product-thinking/workflow-automation']
+---
+
+## Hypothesis
+
+A model given a user story will produce acceptance criteria with **better edge-case coverage** than a human writing under normal time pressure.
+
+I expected this to be true, and it was. What I did not expect was that it would not matter much.
+
+## Setup
+
+Twelve real user stories from a past backlog, anonymised. Three conditions:
+
+- **A — Human only.** Me, fifteen minutes per story, which is realistic refinement pressure.
+- **B — Model only.** Same story, one prompt, no iteration.
+- **C — Model then human.** Model output, then ten minutes of my editing.
+
+Two engineers who had not seen the stories reviewed all 36 criteria sets blind, scoring each on coverage (are the cases there?) and *actionability* (could you build from this without asking a question?).
+
+## Prompt
+
+```text
+You are reviewing a user story before it enters a sprint.
+
+Story: {story}
+Context: {system context, 2–3 sentences}
+
+Write acceptance criteria in Given/When/Then form.
+
+Include:
+- the happy path
+- boundary conditions on every input
+- error and failure states
+- any state the system could be left in if the operation
+  is interrupted partway
+
+Do not include criteria that restate the story.
+Do not include criteria that cannot be verified by a test.
+```
+
+The last two instructions matter. Without them roughly a third of the output was restatement.
+
+## Results
+
+<ScoreBars
+  caption="Blind review, two engineers, 12 stories per condition. Coverage and actionability scored 1–5; edge cases counted as distinct verifiable conditions."
+  max={5}
+  items={[
+    { label: 'A — Human only · coverage', value: 3.1 },
+    { label: 'B — Model only · coverage', value: 4.3, note: '~40% more distinct edge cases identified' },
+    { label: 'C — Model + human · coverage', value: 4.4 },
+    { label: 'A — Human only · actionability', value: 4.0 },
+    { label: 'B — Model only · actionability', value: 2.6, note: 'No prioritisation; buried the important cases' },
+    { label: 'C — Model + human · actionability', value: 4.6, note: 'The only condition that beat human-only on both' }
+  ]}
+/>
+
+## What actually happened
+
+Condition B produced, on average, nineteen criteria per story. Some were genuinely valuable — one identified a partial-write state on an integration that had caused a production incident on that exact story eighteen months earlier, which I had not thought of at the time and did not think of again in condition A.
+
+But nineteen criteria of undifferentiated importance is not a specification. Both reviewers independently said the same thing: they could not tell which ones mattered, so they would have either implemented all nineteen (expensive) or skimmed and picked (which defeats the point).
+
+<Pull>
+The model was better at generating the option space and worse at everything that follows from having one. Which is the same finding as every other experiment I have run — it is good at breadth, and the job is selection.
+</Pull>
+
+Condition C took ten minutes and consisted almost entirely of deleting things and reordering the rest. Deleting was where the product judgement was.
+
+## Lessons
+
+**The output shape was wrong, not the content.** A flat list implies equal importance. When I re-ran a subset asking the model to group criteria into *must-verify*, *should-verify* and *edge — confirm intent with product*, actionability rose to 3.8 without any human editing. The prompt was doing more damage than the model.
+
+**Model-only is worse than human-only for delivery.** This is the finding I would not have predicted and is the most important one. A team adopting B because it "covers more" would ship more slowly and argue more, because nineteen unranked criteria generate exactly the ambiguity that acceptance criteria exist to remove.
+
+**The value is in the review pass, not the writing pass.** Running the model over criteria *I* had already written found four cases across twelve stories that I had missed. That is a cheaper, safer and more accurate description of where the gain is.
+
+<Callout type="decision" title="What I changed">
+I no longer generate acceptance criteria. I write them, then run a fixed prompt over them asking what state the system could be left in that is not covered. Roughly one story in three comes back with something worth adding. That is a real improvement and it looks nothing like the workflow the hypothesis assumed.
+</Callout>
+
+<WhenNotToUseAI
+  items={[
+    'Stories where the ambiguity is about intent rather than completeness. The model resolves ambiguity by picking an interpretation and writing confident criteria for it — which converts a question that should have been asked into an assumption that has been buried.',
+    'Regulated or safety-relevant criteria, where an unreviewed generated condition creates an audit problem the moment it is signed off.'
+  ]}
+/>

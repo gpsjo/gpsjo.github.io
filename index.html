@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+
+    <title>Gurpreet Singh — Product Owner, Rail Distribution</title>
+    <meta
+      name="description"
+      content="Product Owner at Amadeus Labs working with SBB on rail distribution. Decision records, products built from scratch, and self-directed AI evaluations."
+    />
+    <meta name="author" content="Gurpreet Singh" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gurpreet Singh" />
+    <meta property="og:title" content="Gurpreet Singh — Product Owner, Rail Distribution" />
+    <meta
+      property="og:description"
+      content="Product Owner at Amadeus Labs working with SBB on rail distribution. Decision records, products built from scratch, and self-directed AI evaluations."
+    />
+    <!-- Replace with a PNG for full social-platform support — see README, "Open Graph images". -->
+    <meta property="og:image" content="https://gpsjo.github.io/og/default.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+
+    <script>
+      // Set theme before paint to avoid a flash of the wrong colour scheme.
+      (function () {
+        try {
+          var stored = localStorage.getItem('theme')
+          var dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+          document.documentElement.classList.toggle('dark', dark)
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+        } catch (e) {}
+      })()
+    </script>
+
+    <script>
+      // Single-page-app fallback for GitHub Pages deep links.
+      // scripts/postbuild.mjs copies index.html to 404.html; this restores the path.
+      (function () {
+        var redirect = sessionStorage.redirect
+        delete sessionStorage.redirect
+        if (redirect && redirect !== location.href) {
+          history.replaceState(null, '', redirect)
+        }
+      })()
+    </script>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Gurpreet Singh",
+        "url": "https://gpsjo.github.io",
+        "jobTitle": "Product Definition Analyst 2 / Product Owner",
+        "worksFor": { "@type": "Organization", "name": "Amadeus Labs" },
+        "description": "Product Owner for rail distribution at Amadeus Labs, working directly with SBB in the Swiss competency centre. Previously Product Owner and Scrum Master for the Swedish market, and a software engineer on the same platform.",
+        "knowsAbout": [
+          "Requirements Engineering",
+          "Rail Distribution",
+          "OSDM",
+          "SAFe and PI Planning",
+          "Backlog Management",
+          "APIs and Integration",
+          "AI Product Evaluation"
+        ],
+        "sameAs": ["https://github.com/gpsjo", "https://www.linkedin.com/in/gpsjo"]
+      }
+    </script>
+  </head>
+  <body class="bg-background text-foreground antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,80 @@
+---
+title: 'AI Resume & Career Agent'
+summary: 'An agent that rewrites a résumé against a job description, and the evaluation that showed it made résumés measurably worse for the thing that actually matters. A case study in shipping a negative result.'
+date: '2026-03-11'
+status: 'Concept'
+domain: 'Careers · consumer'
+role: 'Product definition, evaluation, build'
+timeframe: '2026'
+stack: ['Structured extraction', 'Rubric-based evaluation', 'Human raters']
+tags: ['Careers', 'Evaluation', 'Negative result', 'AI UX']
+takeaway: 'Keyword optimisation improved ATS match scores by 31% and reduced human recruiter ratings by 12%. The metric that was easy to move was the wrong one, which is the most common failure mode in AI product design.'
+metrics: [
+  { label: 'ATS keyword match', value: '+31%', note: 'The metric everyone optimises' },
+  { label: 'Human recruiter rating', value: '−12%', note: 'The metric that gets you hired' },
+  { label: 'Rater agreement', value: 'κ = 0.61', note: 'Moderate. Reported because it constrains confidence.' },
+  { label: 'Verdict', value: 'Rejected', note: 'Shipped as a critique instead of a product' }
+]
+related: ['ai-product-thinking/ai-product-metrics', 'evaluations/gpt-vs-claude-structured-extraction']
+---
+
+<Callout type="note" title="Provenance">
+A **concept study** built around a real evaluation I ran on a small sample (48 résumé/job pairs, 3 human raters). The sample is too small to generalise confidently and I have not written it as though it does. The value here is the shape of the finding, not the precision of the numbers.
+</Callout>
+
+## The obvious product
+
+Take a résumé and a job description. Rewrite the résumé to match. Every careers tool on the market does some version of this, and the pitch is always the same: beat the applicant tracking system.
+
+I built it, because it is genuinely useful to build the obvious thing before arguing against it.
+
+## The evaluation that killed it
+
+Two measurements on the same 48 pairs.
+
+<ScoreBars
+  caption="Optimised versus original, n=48 pairs, 3 raters blind to condition. Rater agreement κ = 0.61 — moderate, which means these numbers indicate a direction rather than a magnitude."
+  unit="%"
+  items={[
+    { label: 'ATS keyword match rate (automated)', value: 31, note: 'Change vs original. Large, consistent, easy to move.' },
+    { label: 'Recruiter "would shortlist" rate (human)', value: -12, note: 'Change vs original. Smaller, but in the wrong direction.' },
+    { label: 'Recruiter "sounds like a real person" rating', value: -34, note: 'The largest single effect in the study.' }
+  ]}
+/>
+
+The raters, asked to explain their scoring, converged on the same complaint independently: the optimised versions read as though the candidate had no specific experience. Keyword insertion had replaced concrete detail — "led cross-functional stakeholder alignment initiatives" where the original had said what the person actually did.
+
+<Pull>
+The optimiser worked. It optimised the résumé for the machine that filters, at the expense of the human who decides. Those are different customers with opposite preferences, and the product had silently picked one.
+</Pull>
+
+## The decision
+
+<Decision
+  id="D-01"
+  question="Ship the optimiser, fix it, or publish the negative result?"
+  chose="Publish the negative result and rebuild around a different job: helping the candidate find the specific detail they left out."
+  rejected={[
+    'Ship it — the ATS metric is what users ask for',
+    'Blend the two objectives with a tuned weighting',
+    'Ship with a warning label'
+  ]}
+  because="The blend was tempting and I could not construct an honest weighting: the two objectives are not on the same scale and the ATS gain is worthless if the human rejects the result. A warning label transfers a decision to a user who has no way to evaluate it. The reframe — surface what is missing rather than rewrite what is there — keeps the model in a role where it is reliable (extraction and gap-finding) and out of one where it is actively harmful (voice)."
+  cost="The reframed product is far less impressive in a demo and much harder to market. 'We find the detail you left out' converts worse than 'beat the ATS'. That is a real commercial cost and I would expect to lose that argument in some rooms."
+/>
+
+<WhenNotToUseAI
+  items={[
+    'Writing the résumé in the candidate’s voice. The model reliably produces fluent text that a recruiter reads as generic, and the candidate cannot detect this because it reads well to them.',
+    'Estimating the candidate’s chance of getting an interview. There is no ground truth available to the product and a confident number here is straightforwardly misleading.',
+    'Interview answer generation. It optimises for the rehearsal and against the actual conversation, and it fails the moment a follow-up question is asked.'
+  ]}
+/>
+
+## What generalises
+
+The failure was not the model. The failure was choosing a metric that was easy to measure and easy to move, then discovering it was negatively correlated with the outcome.
+
+<Callout type="insight" title="The check I now run first">
+Before building anything, name the metric that will be reported and the outcome it is a proxy for — then deliberately look for the way they could diverge. If you cannot construct a plausible story where the metric goes up and the outcome goes down, you have not thought about it hard enough. In this case the story took thirty seconds to construct and I built it anyway, which is the actual lesson.
+</Callout>

@@ -1,0 +1,97 @@
+---
+title: 'Cursor'
+summary: 'A teardown of the product decision that made Cursor work: forking the editor instead of building an extension, and what that says about where AI products should sit in a workflow.'
+date: '2026-07-08'
+status: 'Speculative'
+tags: ['Teardown', 'Developer tools', 'AI UX', 'Distribution']
+takeaway: 'The competitor built an extension inside the incumbent. Cursor forked the incumbent. That single choice determined which product could change the interaction model and which could only decorate it.'
+related: ['ai-product-thinking/ai-ux', 'ai-product-thinking/agentic-products']
+---
+
+<Callout type="note" title="Provenance">
+An outside-in analysis from public information and daily use. I have no internal data about this company, no access to their metrics, and where I infer strategy from observable behaviour I say so.
+</Callout>
+
+## The problem it addresses
+
+Writing code has never been the bottleneck in software development. Understanding an unfamiliar codebase well enough to change it safely is.
+
+Most AI coding tools address the first problem — completion, generation, boilerplate — because it is the visible one and the easiest to demonstrate. The interesting observation about Cursor is that its most-used features address the second.
+
+## The decision that defined the product
+
+<Decision
+  id="T-01"
+  question="Extension inside the dominant editor, or a fork of it?"
+  chose="Fork. Ship a full editor."
+  rejected={['An extension, like the incumbent’s own assistant', 'A standalone chat product', 'A CLI tool']}
+  because="An extension can only occupy the surfaces the host editor exposes. AI assistance that genuinely changes how you work needs to alter the editing model itself — multi-file edits, inline diffs presented as a review rather than a completion, and indexing behaviour the host does not expose. You cannot get there from inside the extension API, no matter how good the model is."
+  cost="Enormous. A fork means owning the entire editor: extension compatibility, update cadence against upstream, enterprise trust, and the burden of being a smaller team maintaining someone else's very large product surface."
+  revisitWhen="The host editor exposes deep enough extension points that the interaction model becomes achievable from inside. Notably, the incumbent has been moving in this direction."
+/>
+
+That single choice explains most of what follows. It is also the clearest example I know of a product decision that looks like an engineering decision.
+
+## User journey
+
+<Mermaid caption="The observed loop. The interesting property is that step 4 is a review action rather than an accept action — a small framing difference with large trust consequences.">{`
+flowchart LR
+  A["Open unfamiliar<br/>codebase"] --> B["Ask about it<br/>in context"]
+  B --> C["Model answers<br/>citing actual files"]
+  C --> D["Request a change<br/>across several files"]
+  D --> E["Diff presented<br/>for review"]
+  E -->|"accept"| F["Applied"]
+  E -->|"reject / refine"| D
+  F --> G["Trust increases<br/>for larger asks"]
+  G --> D
+`}</Mermaid>
+
+The loop's engine is step E. Presenting AI output as a **diff to review** rather than text to accept borrows a ritual developers already trust — code review — and inherits its psychological safety. A wrong diff is a normal event in a developer's day. A wrong autocomplete is an annoyance. Same error, very different felt experience.
+
+<Pull>
+The most underrated design move in AI products is finding a review ritual the user already performs, and routing the model's output through it.
+</Pull>
+
+## AI strategy
+
+Three things stand out as deliberate.
+
+**Model-agnostic by design.** Being a layer above the models rather than tied to one means capability improvements arrive for free and provider risk is diversified. The product's moat is the context system and the interaction model, not the weights.
+
+**Context assembly is the actual product.** What gets retrieved and put in the window determines answer quality far more than model choice. This is invisible, hard to demo, hard to copy, and it is where the engineering investment plainly goes.
+
+**Progressive autonomy.** The product lets a user escalate from completion to single-file edit to multi-file agentic change. Each step is opt-in and reviewable, which lets trust build at the user's pace instead of demanding it upfront. Compare products that lead with full autonomy: they get a spectacular demo and a retention problem.
+
+## Business model
+
+Subscription with usage tiers, over a variable and significant cost of goods. This is the structural tension in every serious AI product: the heaviest users are the most valuable for retention and the most expensive to serve, and flat pricing means they are subsidised by lighter users.
+
+The observable response — tiered limits, faster and slower request pools, model selection exposed to the user — is a reasonable way to handle it, and it pushes some cost management onto the user in exchange for transparency. Whether that holds as capability grows is the interesting open question.
+
+## Risks
+
+**Platform risk is existential and structural.** The company forked a product owned by a competitor who also owns the leading assistant and a large stake in a leading model provider. Every upstream change is a decision made by someone with an interest in the fork being harder to maintain.
+
+**The moat is a moving target.** Context assembly is the differentiator today. It is also the thing model providers are working hardest on — longer windows, better native retrieval, agentic file access. A meaningful chunk of the current advantage could be commoditised by a model release.
+
+**Enterprise trust is a different product.** Code is the most sensitive asset most companies have. Selling a forked editor into a security review is a fundamentally different motion from selling an extension inside an already-approved tool, and it is where I would expect the growth constraint to bind first.
+
+## Missed opportunities
+
+**The onboarding moment is under-designed.** The highest-value experience — asking questions about a codebase you did not write — is the one a new user is least likely to discover, because they arrive expecting a better autocomplete. The first-run experience could route directly to the differentiated capability rather than the familiar one.
+
+**Team-level context is unexploited.** The product understands a repository. It does not understand that this team always writes tests a particular way, or that this module is owned by a person who has opinions. Codifying team convention is a natural extension with real switching-cost implications and no obvious competitor.
+
+**Nothing is learned across sessions in a durable way.** Every conversation starts largely fresh. A product that remembered which explanations landed for this developer would compound in a way that is hard to replicate.
+
+## What I would do as PM
+
+<Framework
+  name="Sequenced"
+  steps={[
+    { title: 'Route first-run to the differentiated capability', body: 'A new user’s first interaction should be a question about their own codebase, not a completion. The completion is table stakes and sets the wrong expectation about what the product is for.' },
+    { title: 'Make context assembly legible', body: 'Show which files were retrieved and why. It builds trust on correct answers and makes wrong answers diagnosable rather than mysterious — the same argument as citations in a research tool.' },
+    { title: 'Ship team convention memory', body: 'The highest-leverage moat available: it compounds with usage, is genuinely hard to copy, and moves the product from individual tool to team infrastructure — which is also where the pricing power is.' },
+    { title: 'Build the enterprise trust surface deliberately', body: 'Data residency, audit logs, and a clear statement of what leaves the machine. Currently the constraint on the segment with the most budget.' }
+  ]}
+/>

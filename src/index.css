@@ -1,0 +1,211 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 224 12% 8%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 224 12% 8%;
+
+    --surface: 220 20% 98%;
+    --muted: 220 16% 95.5%;
+    --muted-foreground: 220 8% 42%;
+
+    --accent: 220 16% 95.5%;
+    --accent-foreground: 224 12% 8%;
+
+    --primary: 224 14% 10%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 16% 95.5%;
+    --secondary-foreground: 224 12% 8%;
+
+    --border: 220 14% 90%;
+    --input: 220 14% 90%;
+    --ring: 224 12% 8%;
+
+    --signal: 210 90% 45%;
+
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 240 6% 5%;
+    --foreground: 210 20% 96%;
+
+    --card: 240 6% 7%;
+    --card-foreground: 210 20% 96%;
+
+    --surface: 240 6% 8.5%;
+    --muted: 240 5% 13%;
+    --muted-foreground: 220 8% 62%;
+
+    --accent: 240 5% 14%;
+    --accent-foreground: 210 20% 96%;
+
+    --primary: 210 20% 96%;
+    --primary-foreground: 240 6% 6%;
+
+    --secondary: 240 5% 13%;
+    --secondary-foreground: 210 20% 96%;
+
+    --border: 240 5% 17%;
+    --input: 240 5% 17%;
+    --ring: 210 20% 80%;
+
+    --signal: 205 95% 62%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss03';
+    font-synthesis-weight: none;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background rounded-sm;
+  }
+
+  ::selection {
+    @apply bg-foreground/90 text-background;
+  }
+
+  /* Headings inside prose get an invisible anchor wrapper from rehype-autolink-headings. */
+  .heading-anchor {
+    color: inherit;
+    text-decoration: none;
+    background-image: none !important;
+  }
+
+  h2:hover > .heading-anchor::after,
+  h3:hover > .heading-anchor::after {
+    content: '#';
+    @apply ml-2 text-muted-foreground/50 font-normal;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .kicker {
+    @apply text-kicker uppercase text-muted-foreground;
+  }
+
+  .rule {
+    @apply h-px w-full bg-border;
+  }
+
+  /* Fine dotted grid used behind hero + section breaks. */
+  .grid-field {
+    background-image: radial-gradient(hsl(var(--foreground) / 0.13) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 20%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 20%, transparent 78%);
+  }
+
+  .link-underline {
+    background-image: linear-gradient(hsl(var(--foreground) / 0.35), hsl(var(--foreground) / 0.35));
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition: background-image 0.2s ease;
+  }
+
+  .link-underline:hover {
+    background-image: linear-gradient(hsl(var(--foreground)), hsl(var(--foreground)));
+  }
+
+  /* ---------------------------------------------------------------------
+   * Sweeping selection highlight (hero headline).
+   *
+   * Reads like someone dragging a text selection across the phrase. The bar
+   * is a background gradient rather than a pseudo-element so it survives a
+   * line wrap — box-decoration-break: clone gives each wrapped fragment its
+   * own bar instead of one stretched box.
+   *
+   * Colours match the real ::selection style defined in @layer base, so the
+   * effect looks native rather than decorative.
+   * ------------------------------------------------------------------- */
+  .sweep {
+    background-image: linear-gradient(hsl(var(--foreground) / 0.92), hsl(var(--foreground) / 0.92));
+    background-repeat: no-repeat;
+    background-position: 0 0;
+    background-size: 0% 100%;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0.06em 0.1em;
+    margin: 0 -0.1em;
+    border-radius: 0.06em;
+    /* Colour flips just after the bar passes, so letters invert into it. */
+    transition:
+      background-size 520ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 140ms linear 220ms;
+  }
+
+  .sweep[data-on='true'] {
+    color: hsl(var(--background));
+    background-size: 100% 100%;
+  }
+
+  /* Release is quicker than the sweep — a selection let go, not undrawn. */
+  .sweep[data-on='false'] {
+    transition:
+      background-size 300ms cubic-bezier(0.4, 0, 1, 1),
+      color 110ms linear;
+  }
+
+  /* No motion: keep the emphasis, drop the sweep and the inversion. */
+  @media (prefers-reduced-motion: reduce) {
+    .sweep,
+    .sweep[data-on='true'],
+    .sweep[data-on='false'] {
+      background-image: linear-gradient(hsl(var(--foreground) / 0.1), hsl(var(--foreground) / 0.1));
+      background-size: 100% 100%;
+      color: inherit;
+      transition: none;
+    }
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .text-pretty {
+    text-wrap: pretty;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Mermaid renders inline SVG; keep it monochrome and on-brand. */
+.mermaid-figure svg {
+  max-width: 100%;
+  height: auto;
+}

@@ -1,0 +1,71 @@
+---
+title: 'Can a model classify customer feedback as well as the team that owns it?'
+summary: 'Six hundred feedback items, an existing human-labelled taxonomy, and a disagreement rate that turned out to be measuring the taxonomy rather than the model.'
+date: '2026-07-12'
+status: 'Speculative'
+verdict: 'Inconclusive'
+hypothesis: 'A model can reproduce a team’s existing feedback taxonomy at ≥85% agreement with the human labels.'
+tags: ['Experiment', 'Classification', 'Customer discovery', 'Taxonomy']
+takeaway: 'The model hit 79% agreement. Reviewing the 21% showed the model was right about a third of the time — the taxonomy had overlapping categories no human applied consistently either.'
+related: ['case-studies/ai-product-research-agent', 'ai-product-thinking/embeddings']
+---
+
+## Hypothesis
+
+A model can reproduce a team's existing feedback taxonomy at **≥85% agreement** with the human labels.
+
+## Setup
+
+600 historical feedback items already labelled by the team into eleven categories. Model given the category definitions verbatim from the team's internal guide, one item at a time, no examples in the prompt. Single run, temperature 0.
+
+I also re-labelled a random 100 items myself, blind, to get a human-versus-human baseline. This turned out to be the most valuable part of the experiment and I nearly did not do it.
+
+## Results
+
+<Metrics
+  caption="Agreement rates. The human baseline is the number that reframed everything."
+  items={[
+    { label: 'Model vs original labels', value: '79%', note: 'Below the 85% threshold' },
+    { label: 'Me vs original labels', value: '81%', note: 'The human baseline' },
+    { label: 'Categories with >90% agreement', value: '6 of 11', note: 'Clean, well-defined categories' },
+    { label: 'Categories with <60% agreement', value: '3 of 11', note: 'Where both humans and model failed' }
+  ]}
+/>
+
+The hypothesis fails on its stated threshold. But a second human — me, working carefully, with the same guide — only reached 81%. The model was performing at approximately human level against a ceiling nobody had measured.
+
+## What the disagreements were actually about
+
+I reviewed all 126 model–human disagreements by hand.
+
+| What the disagreement was | Share | Who was right |
+|---|---|---|
+| Genuinely ambiguous item, both labels defensible | 41% | Neither — the item spans two categories |
+| Overlapping category definitions | 27% | Neither — the taxonomy is the problem |
+| Model error, clear miss | 21% | Human |
+| Original label was wrong | 11% | Model |
+
+Two thirds of the "errors" were not errors. They were the taxonomy failing to be a partition — three category pairs had definitions that a careful reader could apply to the same item, and the team had been resolving that inconsistently for two years without noticing, because nobody had ever measured inter-rater agreement on their own labels.
+
+<Pull>
+The experiment was designed to evaluate a model and ended up auditing a taxonomy. This keeps happening: measuring an AI system against a human process is the cheapest available audit of that process.
+</Pull>
+
+## Lessons
+
+**Always establish the human baseline first.** Without it, 79% reads as failure. With it, 79% reads as "at parity, against a noisy ground truth". These lead to completely different decisions and the baseline cost me two hours.
+
+**A classification task with no human baseline is not an evaluation.** It is a comparison against an unmeasured standard, and the standard is usually worse than everyone assumes.
+
+**Fix the taxonomy before automating it.** Automating an inconsistent taxonomy produces consistent application of an incoherent scheme — arguably worse, because the inconsistency is now invisible and systematic rather than visible and random.
+
+<Callout type="decision" title="What happened next">
+The classification project was paused. The team merged two overlapping category pairs and rewrote a third definition. Re-running against the revised taxonomy on a smaller sample gave 89% model agreement and 91% human agreement — above threshold, from a change that had nothing to do with the model.
+</Callout>
+
+<WhenNotToUseAI
+  items={[
+    'Before you have measured how consistently humans apply the labels. You will be optimising against noise.',
+    'When the category boundaries encode a policy decision. "Is this a bug or a feature request" is often a commercial judgement, and automating it moves the judgement somewhere nobody can see it.'
+  ]}
+/>

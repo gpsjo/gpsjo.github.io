@@ -1,0 +1,91 @@
+---
+title: 'Human-in-the-loop'
+summary: 'Where the human actually sits, what they are genuinely checking, and why most review interfaces make the reviewer slower than doing the task themselves.'
+date: '2026-07-05'
+status: 'Shipped'
+order: 3
+tags: ['Human-in-the-loop', 'AI UX', 'Workflow automation', 'Framework']
+takeaway: 'A review step where the human cannot realistically disagree is not oversight. It is a signature collection process with a governance story attached.'
+related: ['case-studies/ai-delay-repay-assistant', 'ai-product-thinking/guardrails']
+---
+
+## Explanation
+
+"Human-in-the-loop" is the phrase that gets AI features through governance review, and most of the time it describes something that does not function as oversight.
+
+The test is simple and uncomfortable: **can the reviewer realistically disagree?** Not "are they permitted to" — can they, given the information shown, the time available, and the number of items in their queue, actually form an independent judgement and act on it?
+
+If a reviewer processes two hundred items an hour, each pre-filled with a confident suggestion, and the interface makes accepting one click and disagreeing four, you have not built oversight. You have built a consent mechanism.
+
+<Pull>
+Automation bias is not a training problem. It is a design outcome. A review interface that makes agreement cheaper than disagreement will produce agreement, regardless of what the reviewer believes.
+</Pull>
+
+## Framework
+
+Three questions, in order. Most designs answer the third and skip the first two.
+
+<Framework
+  name="Designing a review step"
+  steps={[
+    {
+      title: 'What is this human uniquely able to do?',
+      body: 'If the answer is "check the model’s work", stop — that is not a capability, it is a hope. A useful answer is specific: they can see the physical shelf, they know this customer called last week, they have context the system cannot access. If the human has strictly less information than the model, the review step adds latency and a signature, not safety.'
+    },
+    {
+      title: 'What is the smallest thing they need to decide?',
+      body: 'Reviewing a whole claim is slow and vague. Reviewing "is this date 04/03 or 04/08" is fast and precise. Decompose until each decision is atomic, and route only the atoms that are genuinely uncertain. This is the difference between assisted review that saves time and assisted review that costs it.'
+    },
+    {
+      title: 'What makes disagreement as cheap as agreement?',
+      body: 'If accepting is one click and correcting is a form, you have designed the outcome. Symmetric cost is the single most important property of a review interface and the one most often absent.'
+    }
+  ]}
+/>
+
+## The four positions a human can occupy
+
+**Before — the human defines.** Sets constraints, writes the rubric, chooses the threshold. Cheapest and most leveraged position: one decision governs thousands of cases. Underused.
+
+**Inside — the human resolves.** The system routes genuine uncertainty to a person. Effective only if routing is well-calibrated; a system that routes randomly turns review into a lottery and destroys reviewer trust in the routing itself.
+
+**After — the human audits.** Sampled review of automated decisions, ideally blind to which were automated. Catches drift. Does not prevent individual errors, and should never be the only control on a high-consequence path.
+
+**Around — the human bounds.** Sets the limits of what the system may do at all. "May approve, may never reject." Structural rather than case-by-case, which makes it robust to volume, fatigue and staff turnover — the failure modes that defeat every per-case control.
+
+Most designs use only "inside". The strongest use "around" plus "before", with "inside" reserved for genuine uncertainty and "after" as the monitoring layer.
+
+## Examples
+
+**Working.** A compensation pipeline that auto-approves and never auto-rejects. The bound is structural, enforced in code with a test that fails the build. No reviewer fatigue can erode it, no threshold change can bypass it, and it is the reason the automation was permitted at all.
+
+**Not working.** An assisted review interface where the suggestion appears in the field and the reviewer confirms. Measured handling time went *up*: reviewers now did the original work plus the work of evaluating a suggestion they did not yet trust. The feature was net negative and had shipped on the strength of an accuracy number.
+
+**Fixed by decomposition.** The same interface, rebuilt to highlight only the specific field the system was unsure about, with the evidence region visible. Handling time fell below the manual baseline. Same model, same accuracy — the change was entirely in what the human was asked to decide.
+
+## Trade-offs
+
+<TradeOffs
+  items={[
+    { gain: 'Structural bounds survive fatigue, volume and staff turnover', give: 'You permanently forgo the efficiency in the bounded direction' },
+    { gain: 'Atomic decisions make review genuinely fast', give: 'Significant interface work; a claim-level queue is far cheaper to build' },
+    { gain: 'Symmetric agree/disagree cost produces real oversight', give: 'Throughput is lower than a one-click accept flow, and someone will point at that' },
+    { gain: 'Reviewer corrections become labelled training data', give: 'Creates an incentive problem — reviewers can see they are automating their own work' }
+  ]}
+/>
+
+## The measurement that decides it
+
+**Assisted handling time versus fully manual handling time.**
+
+If assisted is not meaningfully faster, the assistance is negative value and the feature is worse than nothing. This is measurable in a week and is skipped constantly, because teams measure model accuracy and infer the workflow benefit.
+
+I would put a hard gate on it: if assisted review is not at least 30% faster than manual, the feature does not ship, regardless of how good the model is.
+
+<WhenNotToUseAI
+  items={[
+    'As a governance fig leaf. If the reviewer cannot realistically disagree, do not claim oversight — either fix the interface or accept that the system is autonomous and govern it accordingly.',
+    'Where review volume exceeds sustainable human attention. A queue nobody can clear is an automatic-approval system with extra steps and a worse audit trail.',
+    'Where the human has strictly less context than the model. You are adding latency and a signature, and calling it safety.'
+  ]}
+/>

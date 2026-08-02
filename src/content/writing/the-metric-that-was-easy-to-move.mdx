@@ -1,0 +1,77 @@
+---
+title: 'The metric that was easy to move'
+summary: 'An argument about a recurring failure structure in AI products: a proxy metric that responds beautifully to optimisation while the outcome it stood for quietly goes the other way.'
+date: '2026-07-30'
+status: 'Speculative'
+featured: true
+tags: ['Metrics', 'AI product', 'Essay']
+takeaway: 'If you cannot construct a plausible story where your metric goes up and your outcome goes down, you have not understood your metric.'
+related: ['case-studies/ai-career-agent', 'ai-product-thinking/ai-product-metrics']
+---
+
+There is a specific kind of AI product failure that does not look like failure while it is happening. The dashboard is green. The metric is up and to the right. Users are engaging. And the thing the product was built to do is getting worse.
+
+This is an argument rather than a report — I have not run a post-mortem on a portfolio of AI products. But the structure recurs consistently enough in what I have read, and maps closely enough onto proxy-metric failures I have watched in deterministic software, that I do not think it is a series of unrelated mistakes.
+
+## The structure
+
+Someone identifies an outcome that matters and is hard to measure. Getting hired. Making a good decision. Resolving a customer's problem. They choose a proxy that correlates with it and is easy to measure: keyword match, time saved, tickets closed, session length.
+
+Then they optimise. And here is the part that is specific to AI products: **models are extraordinarily good at optimising a stated objective.** Far better than the human process they replaced. Which means the proxy moves fast and far — much further than the correlation was ever validated over.
+
+Correlations are local. The relationship between keyword density and getting an interview holds in the range where humans naturally operate. Push three standard deviations past it and the relationship does not just weaken; it inverts. The résumé that is maximally keyword-optimised reads as though a machine wrote it, because one did.
+
+<Pull>
+A proxy metric is a bridge that holds a certain load. AI products are the first tools capable of driving a truck across it.
+</Pull>
+
+## What it looks like from inside
+
+The most uncomfortable feature of this failure mode is that it is invisible from the position of the person building it.
+
+You cannot see it in the metric, by construction. You cannot see it in user satisfaction — users of the résumé optimiser were *delighted*, because the tool did exactly what they asked and the output looked professional to someone who is not a recruiter. The people who could see it were the recruiters, who had no feedback channel into the product and no reason to build one.
+
+This is the general shape. The person harmed by proxy divergence is almost never the person using the product.
+
+- Résumé optimiser: candidate is happy, recruiter is worse off.
+- Support deflection bot: deflection rate up, customer with the unsolved problem has left.
+- Meeting summariser: engagement fine, the person who needed the decision six weeks later cannot find it.
+- Content recommender: session length up, the user who wanted one specific thing did not get it.
+
+In every case the metric captures the experience of the person in the loop and misses the person the loop exists to serve.
+
+## The check
+
+I do this before building now, and it takes about ten minutes.
+
+**Write down the metric you will report. Write down the outcome it stands for. Then deliberately try to construct a story in which the metric improves substantially and the outcome degrades.**
+
+If you cannot construct one, you have not thought hard enough — every proxy has one. If you construct one easily, you have found your failure mode, and you now have a choice: measure the outcome directly, find a counter-metric that would catch the divergence, or accept the risk knowingly.
+
+The third option is legitimate. What is not legitimate is not having done the exercise, which is the situation almost every AI feature ships in.
+
+<Callout type="insight" title="The counter-metric test">
+A good counter-metric is one that would get *worse* if you gamed the primary. Deflection rate pairs with subsequent contact rate within seven days. Time saved pairs with rework rate. Keyword match pairs with a human rating. If your dashboard has no metric that could embarrass the headline number, it is not a dashboard — it is a case for the defence.
+</Callout>
+
+## Why AI makes this sharper
+
+Three reasons, and none of them are about the models being unreliable.
+
+**Optimisation pressure is higher.** A human writing a résumé optimises weakly and inconsistently. A model optimises hard, every time, in the same direction. Weak optimisation of a flawed proxy is survivable; strong optimisation is not.
+
+**The output is fluent, which suppresses the error signal.** A badly optimised human artefact looks wrong. A badly optimised generated artefact looks polished. Fluency is not a quality signal and we are all wired to read it as one.
+
+**The feedback loop is longer than the release cycle.** You find out whether résumés got interviews in months. You ship weekly. By the time the outcome data arrives, the product has moved three times and nobody can attribute the damage.
+
+## The version of this I got wrong
+
+I built the résumé optimiser. I ran the ATS metric. It went up 31% and I was pleased with myself for about a week.
+
+The only reason I found the divergence is that I ran a second measurement — human recruiters, blind — largely out of curiosity rather than rigour. It showed a 12% *decline* in shortlist rate and a 34% decline in "sounds like a real person".
+
+I could have constructed that story in advance. The metric was keyword match; the outcome was a human deciding they wanted to meet you; the divergence mechanism — keywords crowding out specificity — is obvious once stated. I did not do the exercise because the metric was going up, and a metric going up is the most effective anaesthetic in product management.
+
+## The one-line version
+
+The metric that is easiest to move is the one most likely to be a proxy, and the ease of moving it is itself the warning.

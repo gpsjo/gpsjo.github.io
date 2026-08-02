@@ -1,0 +1,103 @@
+---
+title: 'Owning requirements for SBB, working directly with the client'
+summary: 'Product Owner for the Swiss market inside the competency centre, working directly with SBB. Requirements come first-hand from the operator — and there is nowhere to hide when a specification turns out to be wrong.'
+date: '2026-01-01'
+order: 1
+status: 'Ongoing'
+role: 'Product Definition Analyst 2 / Product Owner · Amadeus Labs'
+timeframe: 'Jan 2026 — present'
+domain: 'Rail distribution · Swiss market · SBB'
+tags: ['Requirements engineering', 'OSDM', 'Client-facing', 'Backlog management', 'PI planning']
+takeaway: 'Direct client contact removes the excuse. When the operator is in the room, a vague requirement is not something that got lost in translation — it is something I did not ask about.'
+metrics: [
+  { label: 'Client', value: 'SBB' },
+  { label: 'Model', value: 'Competency centre' },
+  { label: 'Market', value: 'Switzerland' }
+]
+---
+
+<Callout type="note" title="On specifics">
+Written to be useful without disclosing anything commercially sensitive. Figures are internal measures I can walk through in a conversation, not audited numbers.
+</Callout>
+
+## Context
+
+I moved from the Swedish market to the Swiss one in January 2026, into the competency centre model. The structural difference matters more than the change of country: I work directly with SBB, so requirements reach me first-hand rather than second-hand.
+
+I know the Swiss distribution surface from the other end. Between 2021 and 2025 I was an engineer building ticketing and exchange features for Swiss and French distributors. Coming back to the same market as the person writing the specification is a strange and useful position.
+
+## Problem
+
+Direct client contact solves one problem and creates another.
+
+It solves the translation problem — requirements no longer arrive as somebody's summary of what the operator said three weeks ago, with the constraint quietly dropped.
+
+It creates an anchoring problem. An operator in the room describes what they want in the shape they already have in mind, and that shape is persuasive because it comes with context, urgency and a person attached. The failure mode is no longer missing information; it is accepting a well-argued framing too quickly.
+
+## Constraints
+
+- **Swiss market rules.** Fare logic, distribution conditions and operational scenarios that are specific to this market and not negotiable by me.
+- **A shared platform.** A Swiss-specific decision has to be checked against what it does to the common model other markets sit on. The cheapest local answer is often the most expensive global one.
+- **Standards move at committee speed.** OSDM alignment is a multi-organisation conversation, not a call I can make in a sprint.
+- **The client is also the room.** Discovery, negotiation and expectation-setting happen in the same conversation, which is efficient and leaves very little rehearsal time.
+
+## Decision
+
+<Decision
+  id="E-01"
+  question="With the operator in the room, do I capture what they ask for accurately, or slow the conversation down to re-derive the problem?"
+  chose="Re-derive, in the room. Every request gets turned into a problem statement and agreed with the operator before any specification work starts — including requests that arrive fully formed."
+  rejected={[
+    'Capture accurately and analyse afterwards — faster meetings, and it preserves the relationship',
+    'Re-derive only for large or expensive items',
+    'Take the request, build a counter-proposal, present it at the next session'
+  ]}
+  because="Analysing afterwards means arriving at the next meeting to tell a client their request was the wrong one, which is a worse conversation than the twenty seconds it costs to ask in the moment. And the size of the request is uncorrelated with the size of the misunderstanding — some of the worst rework I have seen came from small, obvious-looking asks nobody thought worth interrogating."
+  cost="It slows meetings and it can read as obstruction to someone who has already decided. Doing it consistently with a client, rather than internally, took a few uncomfortable sessions before it became the expected rhythm."
+  revisitWhen="If the translation step stops changing outcomes — if problem statements consistently produce the originally requested solution — it is theatre and should be dropped."
+/>
+
+## Execution
+
+The mechanism is a one-page problem statement agreed before specification: who is affected, what they do today, what it costs, and what would have to be true to call it solved. Short on purpose. A long document does not get read by the person whose agreement makes it real.
+
+Backlog work runs in JIRA. My share is ordering and acceptance criteria, not ticket administration — ordering is the product decision, and acceptance criteria are where ambiguity is either caught or made expensive.
+
+For PI planning I spend most of the preparation on dependencies rather than scope. Scope disagreements surface loudly on their own; dependencies stay quiet until sprint six.
+
+On OSDM the work is slower and less visible: contributing to API standardisation so European rail providers can interoperate. It is the one part of the role where the deliverable is an agreement rather than a release, and it is the part with the longest payback.
+
+## Trade-offs
+
+<TradeOffs
+  items={[
+    { gain: 'Requirements arrive first-hand, with their constraints attached', give: 'No buffer — a bad specification is visibly mine' },
+    { gain: 'Re-deriving in the room kills bad scope before it is costed', give: 'Slower meetings, and it costs relationship capital early on' },
+    { gain: 'Engineering background means I can push back on feasibility claims in real time', give: 'The temptation to design the solution in the room, which is not my job there' },
+    { gain: 'OSDM alignment reduces bespoke integration work later', give: 'Time spent this quarter for a benefit several quarters out' }
+  ]}
+/>
+
+## Outcome
+
+Too early for outcome numbers I would defend, and I would rather say that than reach for one. What I can point to is a change in the shape of the conversation: requests now arrive from SBB more often as problems than as solutions, which took several months and a few awkward sessions to establish.
+
+## Reflection
+
+I under-used my own history here at first. I spent the first weeks treating the Swiss market as new, when I had built for these distributors as an engineer between 2021 and 2025. That knowledge was directly relevant to feasibility discussions and I was slow to bring it into the room, partly because it felt like a different job. It is not.
+
+The open question I have not resolved: how much of my Swedish-market instinct transfers. Some of it is rail, some of it is Sweden, and I have caught myself twice assuming the first when it was the second.
+
+## Where AI would and would not help here
+
+Assessed the way I would assess any feature, including the ones I would decline.
+
+**Worth building.** Running a model over acceptance criteria I have already written, asking what system state is not covered. Cheap, additive, and the human keeps the judgement.
+
+**Worth building.** Semantic search over market documentation. "Have we decided anything about this in Switzerland" is asked constantly and answered today by whoever remembers. Small, controlled, internally authored corpus — good retrieval conditions.
+
+**Worth testing.** Consistency checking across specification documents, flagging where two make incompatible claims about the same behaviour. Valuable if precision holds; useless if it produces a long list of false positives, and I would measure that before committing.
+
+**Would decline.** Generating requirements from client requests. That translation step is where the product judgement sits, and a model handed "add a field" writes an excellent specification for a field.
+
+**Would decline.** Automated prioritisation. Prioritisation encodes strategy. Automating it moves a strategic decision somewhere nobody can see or challenge it.

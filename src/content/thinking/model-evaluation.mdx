@@ -1,0 +1,103 @@
+---
+title: 'Model Evaluation'
+summary: 'How to build an evaluation that survives a stakeholder review: stratified datasets, rubrics with weights that encode an argument, calibration measured separately from accuracy, and limitations written before results.'
+date: '2026-07-10'
+status: 'Shipped'
+order: 1
+featured: true
+tags: ['Evaluation', 'Methodology', 'Framework', 'Rubric design']
+takeaway: 'Accuracy tells you how often the model is right. Calibration tells you whether you can act on its confidence. Products that route on confidence need the second more than the first.'
+related: ['evaluations/gpt-vs-claude-structured-extraction', 'ai-product-thinking/model-selection']
+---
+
+## Explanation
+
+An evaluation is not a benchmark. A benchmark asks "which model is better in general". An evaluation asks "which model is better for this decision, at this cost, under these failure conditions" — and the second question is the only one a product manager can act on.
+
+The distinction matters because published benchmarks systematically measure the easy case. They are built to be comparable across models, which means they are built from clean, well-formed inputs. Your product does not receive clean, well-formed inputs.
+
+<Pull>
+If your evaluation set was assembled from whatever data was conveniently to hand, you have measured the easy case and concluded that all models are the same. They are — on the easy case.
+</Pull>
+
+## Framework
+
+<Framework
+  name="Six steps, in this order"
+  steps={[
+    {
+      title: 'Name the decision first',
+      body: 'Not "evaluate models for extraction" — "decide whether we can route on confidence and which tier to default to". An evaluation without a decision attached produces a report nobody uses. The decision determines every subsequent choice.'
+    },
+    {
+      title: 'Stratify by difficulty, then over-sample the hard stratum',
+      body: 'Split your set by the property that makes cases hard — image quality, input length, domain obscurity, ambiguity. Deliberately over-weight the hard stratum. Correct for this when projecting to production volumes, but measure where the separation is. A representative sample tells you what you already know.'
+    },
+    {
+      title: 'Build a weighted rubric where the weights are the argument',
+      body: 'Equal weights mean you have not decided what matters. If naming the trade-off matters four times more than document structure, the weights should say 2.0 and 0.5. The weighting is where product judgement enters, and it should be defensible on its own.'
+    },
+    {
+      title: 'Measure calibration separately from accuracy',
+      body: 'For each confidence bucket, is the observed accuracy in that bucket close to the stated confidence? A model that says 0.95 and is right 80% of the time is not slightly worse — it is unusable in any architecture that gates on confidence, at any accuracy.'
+    },
+    {
+      title: 'Establish the human baseline',
+      body: 'Have a human do the same task, blind, on a subset. Almost nobody does this, and it is frequently the finding. 79% agreement reads as failure until you learn a second careful human reaches 81%.'
+    },
+    {
+      title: 'Write the limitations before the results',
+      body: 'In that order, deliberately. Written afterwards, the limitations section quietly shrinks to fit the conclusion you liked. Written first, it constrains what you are allowed to claim.'
+    }
+  ]}
+/>
+
+## What to measure
+
+Pick from this list based on the decision. Measuring all ten produces a report; measuring the three that bear on the decision produces an answer.
+
+| Dimension | When it decides something |
+|---|---|
+| Task success | Always. Define "success" before running anything. |
+| Calibration | Whenever the architecture routes on confidence. Usually decisive. |
+| Consistency across runs | When two users must get comparable answers, or when you need a variance estimate |
+| Groundedness | Retrieval systems. Can every claim be traced to a source? |
+| Failure mode distribution | Always. *Which* errors, not how many — the two error types rarely cost the same. |
+| Latency at p95 | User-facing paths. The mean hides the experience that loses you the user. |
+| Cost per unit of work | Always. Per-token pricing tells you nothing about what your feature costs to run. |
+| Human review rate | Human-in-the-loop systems. This is the operating cost. |
+| Recovery quality | How good is the experience when it is wrong? Usually unmeasured, often decisive for adoption. |
+
+## Examples
+
+**A rubric weighting that carried the argument.** Evaluating models for PRD generation, I weighted "names the trade-off" at 2.0 and "structure and completeness" at 0.5. Every model scored above 4.3 on structure and below 2.0 on trade-offs. With equal weights the models look adequate. With honest weights they fail the thing a PRD exists to do — and the weighting is what makes that visible.
+
+**Calibration deciding the architecture.** In a four-model extraction comparison, the second-most-accurate model was eliminated outright because when it stated 0.95 confidence it was right 82% of the time. Accuracy ranked it second; calibration made it unusable. That result changed which model shipped.
+
+**A human baseline reframing a failure.** A classification task hit 79% agreement against a 85% threshold. A second human annotator, working carefully with the same guide, reached 81%. The model was at parity against a noisy ground truth — and the real finding was that the taxonomy had overlapping categories nobody had noticed in two years.
+
+## Trade-offs
+
+<TradeOffs
+  items={[
+    { gain: 'Stratified over-sampling reveals where models actually separate', give: 'Results no longer project directly to production volumes without correction' },
+    { gain: 'Weighted rubrics encode product judgement explicitly', give: 'The weights become the thing stakeholders argue about — which is correct, and slower' },
+    { gain: 'Calibration measurement enables confidence-based architectures', give: 'Meaningfully more work; needs enough samples per bucket to be stable' },
+    { gain: 'Human baselines prevent misreading parity as failure', give: 'Expensive in the scarcest resource — qualified human attention' },
+    { gain: 'Multiple runs give a variance estimate', give: 'Linear cost increase; frequently the first thing cut, and the omission is rarely disclosed' }
+  ]}
+/>
+
+## The failure I see most
+
+Reporting a single accuracy number.
+
+It hides the error mix, which is where the operational cost lives. Two systems at 94% can have opposite risk profiles depending on how the 6% distributes across error types that cost different amounts. A single number is a summary of something a stakeholder needed to see in detail, and it is usually chosen because it is the number that looks best.
+
+<WhenNotToUseAI
+  items={[
+    'LLM-as-judge for the primary metric on a decision that matters. Useful for scale and triage; it inherits the biases of the model being judged and cannot be the basis of a go/no-go.',
+    'Evaluating on data the model may have trained on. Public benchmark contamination makes the result meaningless in a direction you cannot measure.',
+    'Any evaluation where you set the threshold after seeing the results. That is not a threshold; it is a rationalisation with a number attached.'
+  ]}
+/>
